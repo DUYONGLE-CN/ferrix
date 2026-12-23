@@ -86,6 +86,7 @@ M0: booted, serial online, nothing else yet.
 ## 文档
 
 - [`docs/baseline.md`](docs/baseline.md)
+- [`docs/execution-plan.md`](docs/execution-plan.md)
 - [`docs/architecture.md`](docs/architecture.md)
 - [`docs/linux-abi.md`](docs/linux-abi.md)
 - [`docs/licensing.md`](docs/licensing.md)

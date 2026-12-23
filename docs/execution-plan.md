@@ -1,0 +1,90 @@
+# FERRIX 执行计划
+
+本文把目标拆成可执行的任务顺序。原则：
+
+- **Linux 7.4 C 核心作为稳定底座**，Rust 重写按“叶子 → 子系统 → 核心”推进；
+- 每个替换项必须有 **Rust/C 二选一 Kconfig**，默认保留 C；
+- 每个任务以可验证结果收尾：KUnit、QEMU 双架构启动、ABI 回归、文档与产物；
+- 先交付 **v0.1 最小可用系统**，再做 **v1.0 日常可用发行版**；全 Rust 内核作为长期独立路线。
+
+## 当前基线（已完成）
+
+- 阶段 0–2：GPL-2.0-only、Linux 7.4 完整上游树、双架构基线启动、CONFIG_RUST 接入、Rust 代码约定与骨架。
+- 阶段 3 已开始：`ferrix_dev` 字符设备、`lib/bcd.c` 与 `lib/memweight.c` 的 Rust 二选一替换、KUnit 双架构通过。
+- 所有产物在 `build/`，日志在 `build/logs/`，规则见 `docs/rust-conventions.md`。
+
+## 工作流（每个任务 Definition of Done）
+
+1. 写清目标、ABI 边界与验收命令；
+2. 加 Kconfig 开关（默认 C）；
+3. 在 `linux/ferrix/` 或目标子系统写 Rust 实现，导出需要给 C/模块的符号；
+4. 加 KUnit/用户态测试；
+5. 构建并启动 x86_64 + aarch64 QEMU，记录日志与产物；
+6. 更新 `docs/modifications.md`、`docs/baseline.md`、`docs/roadmap.md`；
+7. commit 并推送到本地 Gitea。
+
+---
+
+## 一、v0.1：最小可用系统
+
+目标：x86_64 与 aarch64 的 QEMU/基础虚拟化环境能启动 FERRIX 内核、挂载可写 rootfs、进入 shell，具备网络和基础工具，发布源码包与镜像。
+
+| 顺序 | 任务 | 依赖 | 验收 |
+| --- | --- | --- | --- |
+| V01-01 | 最小 rootfs 与 init：musl/busybox 或 Alpine minirootfs，`/init` 挂载 proc/sys/devtmpfs，起 shell | — | QEMU 中进入交互 shell |
+| V01-02 | 统一启动与镜像脚本：initramfs + rootfs 镜像，QEMU x86_64/aarch64 一键启动，逐步过渡到 UEFI | V01-01 | 两架构从磁盘/initrd 启动并挂 rootfs |
+| V01-03 | `rust/kernel` virtio 抽象：最小 virtqueue、设备发现/队列操作 | — | 抽象可编译，带 KUnit 或 QEMU 探针 |
+| V01-04 | Rust virtio-console 驱动（`CONFIG_FERRIX_RUST_VIRTIO_CONSOLE`，默认 C） | V01-03 | 双架构 QEMU 控制台日志正常，KUnit/回归通过 |
+| V01-05 | Rust virtio-blk 驱动 + 文件系统挂载（ext4/FAT，默认 C 回退） | V01-03、V01-01 | 可读写 rootfs 镜像文件 |
+| V01-06 | Rust virtio-net 驱动 + 网络：DHCP/静态地址、ping、SSH | V01-03、V01-01 | 双架构网络可达，SSH 登录 shell |
+| V01-07 | ABI/回归测试套件：KUnit + 静态 musl 用户态 + 核心 syscall 冒烟，接入 CI | V01-01..06 | CI 两架构全绿，日志归档 |
+| V01-08 | 发布打包：可复现构建脚本、源码包、GPL 许可证/归因、安装文档、镜像产物 | V01-01..07 | Gitea tag `v0.1`，release 附源码与产物 |
+
+**v0.1 完成标志**：`qemu` 一键启动两架构到 shell，virtio-blk 根文件系统可写，virtio-net 可连通并 SSH，KUnit/ABI 测试通过，源码包与许可证完整。
+
+---
+
+## 二、v1.0：日常可用发行版（先 headless/服务器，桌面另列）
+
+策略：复用成熟 Linux 用户态生态（Alpine/musl 或 Debian 系），FERRIX 提供内核包与 Rust 组件；不重造用户态。
+
+| 顺序 | 任务 | 依赖 | 验收 |
+| --- | --- | --- | --- |
+| V10-01 | 用户态基座：选定发行版基底、init（systemd/openrc/busybox）、包管理器与本地仓库 | v0.1 | 可安装/卸载软件包，重启保留状态 |
+| V10-02 | 安装器与磁盘镜像：分区、rootfs、UEFI 引导项、首次启动配置 | V10-01 | x86_64/aarch64 镜像可安装并启动 |
+| V10-03 | 真实硬件支持基线：x86_64 UEFI/ACPI/存储/网卡，选定 aarch64 板卡；固件与内核配置 | V10-02 | 硬件清单上常用机器可启动联网 |
+| V10-04 | 存储、文件系统与更新：ext4/overlayfs/FAT、只读根 + 原子升级或 A/B 回滚 | V10-02 | 断电安全、升级失败可回滚 |
+| V10-05 | 网络与远程管理：WiFi/有线固件、DHCP/DNS/防火墙、SSH、可选 WireGuard | V10-03 | 真实网卡可用，远程稳定连接 |
+| V10-06 | 电源与安全：挂起/恢复、cpufreq/热管理、Secure Boot、加固与 CVE 跟踪、GPL 源码提供流程 | V10-03 | 目标硬件电源流程通过，安全清单归档 |
+| V10-07 | 发布工程：CI/硬件测试矩阵、镜像构建、镜像站/仓库、安装文档与支持流程 | V10-01..06 | tag `v1.0`，发布包可复现 |
+| V10-08（可选） | 桌面支线：DRM/KMS、Mesa、Wayland 合成器、输入/音频、GPU 固件 | V10-03 | 桌面环境可日常使用（不阻塞 headless v1.0） |
+
+**v1.0 完成标志**：目标硬件清单上可安装、联网、包管理、更新与回滚、基本电源管理，具备安全与源码合规流程。
+
+---
+
+## 三、长期路线：整个内核 Rust 重写
+
+这是独立于 v0.1/v1.0 的多年计划，不阻塞发版；按波次推进，每波都保留 C 回退与差分测试。
+
+| 波次 | 内容 | 验收 |
+| --- | --- | --- |
+| R0 | 基础设施：Rust 抽象覆盖清单、ABI/性能/模糊测试、上游同步与评审流程 | 每个候选子系统有测试基线 |
+| R1 | 叶子驱动/库：virtio、char、misc、简单总线驱动、CRC/字符串/数据结构等 | 批量 Kconfig 二选一，回归全绿 |
+| R2 | 总线与中等子系统：PCI、USB、block、net 驱动、crypto、追踪/调试 | 选定子系统 Rust 版本达到行为与性能等价 |
+| R3 | 核心子系统：VFS/文件系统、网络协议栈、调度器、内存管理、锁/RCU | 差分测试 + 性能对比 + ABI 不变 |
+| R4 | 架构/启动/电源/虚拟化：x86_64、aarch64 启动路径与平台支持 | 关键平台无 C 实现也可启动 |
+| R5 | 收敛：移除 C 回退，完整硬件覆盖与长期维护 | “整个内核由 Rust 实现”的发布标准 |
+
+**近期优先队列（下一步就做）**：
+
+1. V01-01 最小 rootfs + init；
+2. V01-02 QEMU 双架构启动与镜像脚本；
+3. V01-03 `rust/kernel` virtio 抽象；
+4. V01-04 Rust virtio-console；
+5. V01-05 Rust virtio-blk + 可写 rootfs；
+6. V01-06 Rust virtio-net + SSH；
+7. V01-07 ABI/KUnit 回归套件；
+8. V01-08 发布 `v0.1`。
+
+之后进入 V10 系列（日常发行版），同时并行 R0/R1 的叶子替换。
