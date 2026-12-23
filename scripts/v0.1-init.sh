@@ -22,13 +22,55 @@ log_msg() {
 }
 
 ARCH=$(/bin/busybox uname -m)
-REL=$(cat /etc/alpine-release 2>/dev/null || echo unknown)
+REL=$(cat /etc/alpine-release 2>/dev/null || /bin/busybox cat /etc/alpine-release 2>/dev/null || echo unknown)
+ROOT_IS_VDA=0
+if /bin/busybox grep -q '^/dev/vda / ' /proc/mounts 2>/dev/null; then
+    ROOT_IS_VDA=1
+fi
 
 log_msg "FERRIX v0.1: init reached on $ARCH"
 log_msg "FERRIX v0.1: rootfs Alpine $REL"
 
+# Switch from the initramfs to an external ext4 root on /dev/vda.
+# Append ferrix.root=/dev/vda to the kernel command line to enable this.
+if [ "$ROOT_IS_VDA" = 0 ] && /bin/busybox grep -q 'ferrix.root=/dev/vda' /proc/cmdline 2>/dev/null; then
+    log_msg "FERRIX v0.1: switching root to /dev/vda"
+    mkdir -p /newroot
+    if /bin/busybox mount -t ext4 /dev/vda /newroot 2>/dev/null; then
+        mkdir -p /newroot/proc /newroot/sys /newroot/dev
+        /bin/busybox mount --move /proc /newroot/proc 2>/dev/null || true
+        /bin/busybox mount --move /sys /newroot/sys 2>/dev/null || true
+        /bin/busybox mount --move /dev /newroot/dev 2>/dev/null || true
+        exec /bin/busybox switch_root /newroot /init
+    fi
+    log_msg "FERRIX v0.1: switch_root to /dev/vda failed"
+fi
+
 # Automated smoke path: append ferrix.test=1 to the kernel command line.
 if /bin/busybox grep -q 'ferrix.test=1' /proc/cmdline 2>/dev/null; then
+    if [ "$ROOT_IS_VDA" = 0 ]; then
+        if [ -b /dev/vda ]; then
+            mkdir -p /mnt
+            if /bin/busybox mount -t ext4 /dev/vda /mnt 2>/dev/null; then
+                log_msg "FERRIX-TEST: /dev/vda ext4 mount ok"
+                if [ -r /mnt/etc/alpine-release ]; then
+                    log_msg "FERRIX-TEST: /dev/vda alpine-release $(cat /mnt/etc/alpine-release)"
+                fi
+                if echo "ferrix write test" > /mnt/ferrix-write-test 2>/dev/null; then
+                    log_msg "FERRIX-TEST: /dev/vda write ok: $(cat /mnt/ferrix-write-test)"
+                    rm -f /mnt/ferrix-write-test
+                else
+                    log_msg "FERRIX-TEST: /dev/vda write failed"
+                fi
+                /bin/busybox sync 2>/dev/null || true
+                /bin/busybox umount /mnt 2>/dev/null || true
+            else
+                log_msg "FERRIX-TEST: /dev/vda ext4 mount failed"
+            fi
+        else
+            log_msg "FERRIX-TEST: /dev/vda not present"
+        fi
+    fi
     log_msg "FERRIX-TEST: rootfs smoke ok"
     /bin/busybox poweroff -f 2>/dev/null || reboot -f
 fi

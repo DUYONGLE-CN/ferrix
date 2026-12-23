@@ -57,12 +57,12 @@ config FERRIX_RUST_VIRTIO_BLK
 	bool "FERRIX Rust virtio-blk driver"
 	depends on VIRTIO
 	help
-	  Minimal FERRIX Rust virtio-blk driver. It creates the request queue,
-	  reads the device capacity and sends one raw read request for sector 0
-	  to validate the Rust virtqueue block data path. The C virtio_blk
+	  FERRIX Rust virtio-blk driver. It creates the request queue,
+	  registers a blk-mq gendisk as /dev/vda, and serves synchronous
+	  read/write/flush requests over the virtqueue. The C virtio_blk
 	  driver is skipped when this is enabled.
 
-	  This is an experimental step toward a full Rust blk-mq driver.
+	  This is an experimental Rust blk-mq driver.
 
 	  If unsure, say N.
 

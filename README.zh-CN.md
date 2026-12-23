@@ -29,7 +29,8 @@ English version: [`README.md`](README.md)
 - `lib/bcd.c` 与 `lib/memweight.c` 的 Rust 替换实现，通过 Kconfig 选择、带 KUnit 测试（默认仍为 C）。
 - 最小 `rust/kernel` virtio 抽象与 `virtio-rng` 探针驱动。
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
-- 最小 Rust `virtio-blk` 原始读链路，可读取 ext4 superblock。
+- 通过 blk-mq 注册为 `/dev/vda` 的 Rust `virtio-blk` 驱动，支持同步读写；其上的
+  ext4 可读写挂载，并可由 initramfs 通过 `switch_root` 切换为根文件系统。
 - 最小 Rust `virtio-net` 探针：读取 MAC 地址并通过 QEMU virtio-net 发送 ARP 请求
   （用 QEMU `filter-dump` 验证）。
 

@@ -148,6 +148,67 @@ impl<T: Operations> Request<T> {
         Ok(())
     }
 
+    /// Complete the request with an I/O error status.
+    ///
+    /// This function will return [`Err`] if `this` is not the only [`ARef`]
+    /// referencing the request.
+    pub fn end_err(this: ARef<Self>) -> Result<(), ARef<Self>> {
+        let request_ptr = Self::try_set_end(this)?;
+
+        // `BLK_STS_IOERR` is defined as a macro in `blk_types.h` and therefore
+        // is not emitted by bindgen. Its value is 10.
+        const BLK_STS_IOERR: bindings::blk_status_t = 10;
+
+        // SAFETY: By type invariant, `this.0` was a valid `struct request`. The
+        // success of the call to `try_set_end` guarantees that there are no
+        // `ARef`s pointing to this request. Therefore it is safe to hand it
+        // back to the block layer.
+        unsafe { bindings::blk_mq_end_request(request_ptr, BLK_STS_IOERR) };
+
+        Ok(())
+    }
+
+    /// Returns the operation of this request.
+    pub fn op(&self) -> u32 {
+        // SAFETY: By type invariant, `self.0` is a valid `struct request`.
+        unsafe { bindings::blk_rq_op(self.0.get()) }
+    }
+
+    /// Returns the start sector of this request.
+    pub fn sector(&self) -> u64 {
+        // SAFETY: By type invariant, `self.0` is a valid `struct request`.
+        unsafe { bindings::blk_rq_sector(self.0.get()) }
+    }
+
+    /// Returns the number of bytes to transfer for this request.
+    pub fn bytes(&self) -> u32 {
+        // SAFETY: By type invariant, `self.0` is a valid `struct request`.
+        unsafe { bindings::blk_rq_bytes(self.0.get()) }
+    }
+
+    /// Returns the number of physical segments of this request.
+    pub fn nr_phys_segments(&self) -> u32 {
+        // SAFETY: By type invariant, `self.0` is a valid `struct request`.
+        unsafe { bindings::blk_rq_nr_phys_segments(self.0.get()) }
+    }
+
+    /// Maps the request data into `sglist` and returns the number of segments.
+    ///
+    /// `sglist` must have room for [`Self::nr_phys_segments`] entries.
+    pub fn map_sg(&self, sglist: &mut [bindings::scatterlist]) -> Result<u32> {
+        if sglist.len() < self.nr_phys_segments() as usize {
+            return Err(EINVAL);
+        }
+
+        // SAFETY: By type invariant, `self.0` is a valid `struct request`, and
+        // `sglist` has enough room as checked above.
+        let nsegs = unsafe {
+            bindings::blk_rq_map_sg(self.0.get(), sglist.as_mut_ptr())
+        };
+
+        Ok(nsegs)
+    }
+
     /// Complete the request by scheduling `Operations::complete` for
     /// execution.
     ///

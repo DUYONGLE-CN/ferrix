@@ -29,7 +29,9 @@ The following was tested on QEMU `x86_64` and `aarch64`:
 - Rust replacements for `lib/bcd.c` and `lib/memweight.c`, selectable via Kconfig and covered by KUnit tests (the default remains C).
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
-- Minimal Rust `virtio-blk` raw read path that reads an ext4 superblock.
+- Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous
+  read/write; ext4 filesystems on it can be mounted read-write and used as a
+  `switch_root` root via the initramfs.
 - Minimal Rust `virtio-net` probe that reads the MAC address and sends an ARP
   request over a QEMU virtio-net device (verified with QEMU `filter-dump`).
 

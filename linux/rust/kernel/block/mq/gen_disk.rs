@@ -37,6 +37,7 @@ pub struct GenDiskBuilder {
     logical_block_size: u32,
     physical_block_size: u32,
     capacity_sectors: u64,
+    max_segments: u16,
 }
 
 impl Default for GenDiskBuilder {
@@ -46,6 +47,7 @@ impl Default for GenDiskBuilder {
             logical_block_size: bindings::PAGE_SIZE as u32,
             physical_block_size: bindings::PAGE_SIZE as u32,
             capacity_sectors: 0,
+            max_segments: 0,
         }
     }
 }
@@ -106,6 +108,14 @@ impl GenDiskBuilder {
         self
     }
 
+    /// Set the maximum number of scatter-gather segments per request.
+    ///
+    /// A value of zero leaves the block layer default in place.
+    pub fn max_segments(mut self, max_segments: u16) -> Self {
+        self.max_segments = max_segments;
+        self
+    }
+
     /// Build a new `GenDisk` and add it to the VFS.
     pub fn build<T: Operations>(
         self,
@@ -123,6 +133,9 @@ impl GenDiskBuilder {
 
         lim.logical_block_size = self.logical_block_size;
         lim.physical_block_size = self.physical_block_size;
+        if self.max_segments != 0 {
+            lim.max_segments = self.max_segments;
+        }
         if self.rotational {
             lim.features = bindings::BLK_FEAT_ROTATIONAL;
         }

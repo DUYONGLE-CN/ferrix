@@ -29,6 +29,12 @@
 | 2026-12-23 | `linux/drivers/net/Makefile` | `CONFIG_FERRIX_RUST_VIRTIO_NET=y` 时跳过 C `virtio_net.o` | V01-06：Rust/C virtio-net 二选一 |
 | 2026-12-23 | `linux/rust/kernel/virtio.rs` | `config_get` 按 1/2/4/8 字节分段，兼容 virtio-pci modern | V01-06：virtio-net MAC 读取修复 |
 | 2026-12-23 | `linux/ferrix/ferrix_virtio_net.rs` | 新增最小 Rust virtio-net 驱动（ARP TX） | V01-06：virtio-net 数据通路 |
+| 2026-12-24 | `linux/rust/helpers/blk.c` | 新增 `blk_rq_op`、`blk_rq_sector`、`blk_rq_bytes`、`blk_rq_nr_phys_segments`、`blk_rq_map_sg` helper | V01-05：Rust blk-mq 请求访问 |
+| 2026-12-24 | `linux/rust/kernel/block/mq/request.rs` | 新增 `end_err` 与请求 op/sector/bytes/segment/map_sg 访问方法 | V01-05：Rust blk-mq 请求处理 |
+| 2026-12-24 | `linux/rust/kernel/virtio.rs` | 为 `VirtQueue` 增加 `Send`/`Sync` 实现 | V01-05：在 blk-mq 队列数据中共享 virtqueue |
+| 2026-12-24 | `linux/rust/kernel/block/mq/gen_disk.rs` | `GenDiskBuilder` 增加 `max_segments()` 设置 | V01-05：将驱动 scatterlist 上限传递给块层 |
+| 2026-12-24 | `linux/ferrix/ferrix_virtio_blk.rs` | 实现 `block::mq::Operations`，注册 `GenDisk` `/dev/vda`，同步处理 read/write/flush | V01-05：Rust virtio-blk 接入 blk-mq（可挂载 ext4） |
+| 2026-12-24 | `linux/ferrix/Kconfig` | 更新 `FERRIX_RUST_VIRTIO_BLK` 帮助文字 | V01-05：反映 blk-mq 驱动状态 |
 | 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs`、`ferrix_virtio_blk.rs`、`ferrix_virtio_net.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 
 其余上游文件当前保持不变。

@@ -294,6 +294,15 @@ impl<Ctx: device::DeviceContext> Device<Ctx> {
 /// The queue itself is owned by the virtio device and freed by `Device::del_vqs`.
 pub struct VirtQueue(NonNull<bindings::virtqueue>);
 
+// SAFETY: A `struct virtqueue` is reference-counted by the virtio device and
+// all operations exposed here are internally synchronized by the virtqueue
+// implementation. The queue itself remains valid until `Device::del_vqs` is
+// called, which the driver must order after all users of this handle are gone.
+unsafe impl Send for VirtQueue {}
+
+// SAFETY: See the `Send` implementation above.
+unsafe impl Sync for VirtQueue {}
+
 impl VirtQueue {
     /// # Safety
     ///
