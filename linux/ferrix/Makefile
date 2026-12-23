@@ -4,3 +4,4 @@ obj-$(CONFIG_FERRIX_HELLO) += ferrix_hello.o
 obj-$(CONFIG_FERRIX_DEV) += ferrix_dev.o
 obj-$(CONFIG_FERRIX_RUST_BCD) += ferrix_bcd.o bcd_exports.o
 obj-$(CONFIG_FERRIX_RUST_MEMWEIGHT) += ferrix_memweight.o memweight_exports.o
+obj-$(CONFIG_FERRIX_VIRTIO_PROBE) += ferrix_virtio_probe.o

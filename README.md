@@ -26,6 +26,10 @@ FERRIX 是一个基于 Linux 内核的 Rust 化操作系统内核项目。
   `lib/memweight.c` 的 Rust 实现（`CONFIG_FERRIX_RUST_BCD` /
   `CONFIG_FERRIX_RUST_MEMWEIGHT`，默认 C）通过 KUnit 测试
   （`ferrix_bcd`、`ferrix_memweight` 均 `pass:2 fail:0`）。
+- **v0.1 进展**：最小 Alpine 3.25.1 rootfs 与 init 双架构 QEMU 通过；x86_64
+  UEFI/VMware 可引导镜像（`build/v0.1/x86_64-gui/`）通过 OVMF 启动；`rust/kernel`
+  virtio 最小抽象与 `ferrix_virtio_probe` 探针驱动在 x86_64/aarch64 QEMU 上通过
+  （`FERRIX virtio probe: device=4 vendor=0x1af4`）。
 - 启动原型：`kernel/` 是一个独立的最小 `#![no_std]` Rust 内核原型，已在 QEMU 的
   `x86_64` 与 `aarch64` 上通过串口输出启动问候（M0）。它用于验证引导与 Rust
   裸机工具链，正式的 Rust 子系统重写将在 Linux 源码树内进行。

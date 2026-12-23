@@ -42,6 +42,17 @@ config FERRIX_RUST_MEMWEIGHT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_VIRTIO_PROBE
+	tristate "FERRIX virtio probe driver"
+	depends on VIRTIO
+	help
+	  Minimal FERRIX Rust driver that binds to a virtio device (currently
+	  virtio-rng, ID 4) and logs probe/remove. Used to validate the
+	  rust/kernel virtio abstractions.
+
+	  To compile this as a module, choose M here: the module will be called
+	  ferrix_virtio_probe.
+
 config FERRIX_DEV
 	tristate "FERRIX character device"
 	help

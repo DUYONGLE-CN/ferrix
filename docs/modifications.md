@@ -10,6 +10,10 @@
 | 2026-12-23 | `linux/Kconfig` | 增加 `source "ferrix/Kconfig"` | 引入 FERRIX 配置菜单 |
 | 2026-12-23 | `linux/Kbuild` | 增加 `obj-$(CONFIG_FERRIX) += ferrix/` | 构建 FERRIX Rust 模块目录 |
 | 2026-12-23 | `linux/lib/Makefile` | 增加 `ifneq ($(CONFIG_FERRIX_RUST_BCD),y)` / `ifneq ($(CONFIG_FERRIX_RUST_MEMWEIGHT),y)` 条件，开启时跳过对应 C 对象 | 允许 Rust 实现替换 C `lib/bcd.c`、`lib/memweight.c` |
-| 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与 BCD/memweight Rust 实现 |
+| 2026-12-23 | `linux/rust/bindings/bindings_helper.h` | 增加 `linux/virtio.h`、`linux/virtio_config.h` | V01-03：virtio bindgen 绑定 |
+| 2026-12-23 | `linux/rust/kernel/lib.rs` | 在 `CONFIG_VIRTIO` 下导出 `virtio` 模块 | V01-03：virtio Rust 抽象 |
+| 2026-12-23 | `linux/rust/kernel/virtio.rs` | 新增最小 virtio 驱动注册与设备包装 | V01-03：virtio Rust 抽象 |
+| 2026-12-23 | `linux/ferrix/ferrix_virtio_probe.rs` | 新增 virtio-rng 探针驱动 | V01-03：QEMU 探针验证 |
+| 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 
 其余上游文件当前保持不变。
