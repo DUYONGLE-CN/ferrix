@@ -20,6 +20,8 @@
 | 2026-12-23 | `linux/drivers/char/Makefile` | `CONFIG_FERRIX_RUST_VIRTIO_CONSOLE=y` 时跳过 C `virtio_console.o` | V01-04：Rust/C virtio-console 二选一 |
 | 2026-12-23 | `linux/rust/helpers/virtio.c`、`rust/kernel/virtio.rs` | 新增 `find_two_vqs` 与 `add_outbuf_single`（Flags） | V01-04：virtio-console 队列与数据通路 |
 | 2026-12-23 | `linux/ferrix/ferrix_virtio_console.rs` | 新增最小 Rust virtio-console 驱动 | V01-04：virtio-console 输出链路 |
+| 2026-12-23 | `linux/rust/kernel/virtio.rs` | 新增 `VirtQueue::add_inbuf_single()` | V01-04：virtio-console 输入路径 |
+| 2026-12-23 | `linux/ferrix/ferrix_virtio_console.rs` | 增加输入缓冲提交与 `input_callback` 接收 | V01-04：virtio-console 输入路径 |
 | 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 
 其余上游文件当前保持不变。

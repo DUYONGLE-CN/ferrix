@@ -8,6 +8,7 @@
 //! to the C driver for now; this validates the Rust virtqueue data path.
 
 use kernel::{
+    bindings,
     device,
     device_id::IdArray,
     driver,
@@ -27,6 +28,31 @@ static HELLO: &[u8] = b"FERRIX virtio-console: hello from Rust\n";
 
 struct FerrixVirtioConsole {
     _hello: KVVec<u8>,
+    _rx: KVVec<u8>,
+}
+
+unsafe extern "C" fn input_callback(vq: *mut bindings::virtqueue) {
+    let mut len: u32 = 0;
+    // SAFETY: `vq` is the queue passed by the virtio core to the callback.
+    let data = unsafe { bindings::virtqueue_get_buf(vq, &mut len) };
+
+    if data.is_null() {
+        return;
+    }
+
+    // SAFETY: `data` was registered with an input buffer of at least `len` bytes and is owned
+    // by this driver's receive buffer.
+    let bytes = unsafe { core::slice::from_raw_parts(data.cast::<u8>(), len as usize) };
+
+    if let Ok(text) = core::str::from_utf8(bytes) {
+        pr_info!(
+            "FERRIX virtio-console: received {:?} ({} bytes)\n",
+            text,
+            len
+        );
+    } else {
+        pr_info!("FERRIX virtio-console: received {} bytes\n", len);
+    }
 }
 
 impl virtio::Driver for FerrixVirtioConsole {
@@ -44,7 +70,8 @@ impl virtio::Driver for FerrixVirtioConsole {
             id.vendor
         );
 
-        let (in_vq, out_vq) = dev.find_two_vqs(c"input", c"output", None, None)?;
+        let (in_vq, out_vq) =
+            dev.find_two_vqs(c"input", c"output", Some(input_callback), None)?;
         pr_info!(
             "FERRIX virtio-console: queues ready input={} output={}\n",
             in_vq.size(),
@@ -52,14 +79,20 @@ impl virtio::Driver for FerrixVirtioConsole {
         );
         dev.device_ready();
 
-        // Use a kmalloc-backed buffer (DMA-visible on arm64, unlike static .rodata).
+        // Use kmalloc-backed buffers (DMA-visible on arm64, unlike static .rodata).
         let mut hello = KVVec::new();
         hello.extend_from_slice(HELLO, GFP_KERNEL)?;
         out_vq.add_outbuf_single(hello.as_slice(), GFP_KERNEL)?;
         let kicked = out_vq.kick();
         pr_info!("FERRIX virtio-console: hello sent (kick={})\n", kicked);
 
-        Ok(Self { _hello: hello })
+        let mut rx = KVVec::new();
+        rx.extend_from_slice(&[0u8; 64], GFP_KERNEL)?;
+        in_vq.add_inbuf_single(rx.as_mut_slice(), GFP_KERNEL)?;
+        in_vq.kick();
+        pr_info!("FERRIX virtio-console: input buffer posted\n");
+
+        Ok(Self { _hello: hello, _rx: rx })
     }
 
     fn unbind<'bound>(

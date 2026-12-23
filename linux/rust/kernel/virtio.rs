@@ -340,6 +340,24 @@ impl VirtQueue {
         )
     }
 
+    /// Adds a single in buffer and returns the add result.
+    ///
+    /// The caller must keep `buf` alive until the device has filled it.
+    pub fn add_inbuf_single(&self, buf: &mut [u8], gfp: Flags) -> Result {
+        let mut sg: bindings::scatterlist = unsafe { core::mem::zeroed() };
+
+        // SAFETY: `buf` is a valid writable slice and the scatterlist is writable.
+        unsafe {
+            bindings::sg_init_one(&mut sg, buf.as_mut_ptr().cast(), buf.len() as u32);
+        }
+
+        self.add_inbuf(
+            core::slice::from_mut(&mut sg),
+            buf.as_mut_ptr() as *mut c_void,
+            gfp,
+        )
+    }
+
     /// Kicks the device after adding buffers.
     pub fn kick(&self) -> bool {
         // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
