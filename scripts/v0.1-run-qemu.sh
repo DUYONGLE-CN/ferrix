@@ -14,7 +14,7 @@ case "$ARCH" in
         # Append ttyS0 last so QEMU's serial stdio is the interactive console.
         QEMU="${QEMU_X86_64:-qemu-system-x86_64}"
         exec "$QEMU" -machine q35 \
-            -kernel "$ROOT/build/v0.1/x86_64-vga/bzImage" \
+            -kernel "$ROOT/build/v0.1/x86_64-gui/bzImage" \
             -append "console=ttyS0 rdinit=/init $EXTRA_APPEND" \
             -m 1024 -display none -serial stdio -monitor none -no-reboot
         ;;
