@@ -29,8 +29,8 @@ FERRIX 是一个基于 Linux 内核的 Rust 化操作系统内核项目。
 - 启动原型：`kernel/` 是一个独立的最小 `#![no_std]` Rust 内核原型，已在 QEMU 的
   `x86_64` 与 `aarch64` 上通过串口输出启动问候（M0）。它用于验证引导与 Rust
   裸机工具链，正式的 Rust 子系统重写将在 Linux 源码树内进行。
-- 详细构建与验证记录见 [`docs/baseline.md`](docs/baseline.md)；路线图与设计见
-  [`docs/roadmap.md`](docs/roadmap.md) 与 [`docs/architecture.md`](docs/architecture.md)。
+- 详细构建与验证记录见 [`docs/baseline.md`](docs/baseline.md)、[`docs/v0.1.md`](docs/v0.1.md)；路线图与设计见
+  [`docs/roadmap.md`](docs/roadmap.md)、[`docs/execution-plan.md`](docs/execution-plan.md) 与 [`docs/architecture.md`](docs/architecture.md)。
 
 ## 仓库布局
 
@@ -86,6 +86,7 @@ M0: booted, serial online, nothing else yet.
 ## 文档
 
 - [`docs/baseline.md`](docs/baseline.md)
+- [`docs/v0.1.md`](docs/v0.1.md)
 - [`docs/execution-plan.md`](docs/execution-plan.md)
 - [`docs/architecture.md`](docs/architecture.md)
 - [`docs/linux-abi.md`](docs/linux-abi.md)
