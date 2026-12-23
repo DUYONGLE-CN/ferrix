@@ -31,7 +31,7 @@ Linux 衍生代码，也不承担最终内核职责。
 ├── xtask/              原型构建与 QEMU 启动工具
 ├── linker/             原型链接脚本
 ├── docs/               架构、ABI、许可证、路线图
-├── COPYING, LICENSES/  GPL-2.0-only 与上游许可证文本
+├── COPYING, LICENSE, LICENSES/  GPL-2.0-only 与上游许可证文本
 └── ATTRIBUTION.md      上游归属与修改声明
 ```
 

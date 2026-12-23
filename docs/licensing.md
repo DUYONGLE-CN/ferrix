@@ -4,7 +4,8 @@
 
 FERRIX 以 **GPL-2.0-only** 发布，并基于 Linux 内核：
 
-- `COPYING`：Linux 上游的许可声明（GPL-2.0 WITH Linux-syscall-note，针对特定 UAPI 文件）。
+- `LICENSE` / `COPYING`：GPL-2.0 全文（放在根目录便于 GitHub 自动识别许可证）。
+- `linux/COPYING`：Linux 上游的许可声明（GPL-2.0 WITH Linux-syscall-note，针对特定 UAPI 文件）。
 - `LICENSES/`：Linux 上游随源码携带的全部许可证与例外文本，包含
   `LICENSES/preferred/GPL-2.0` 与 `LICENSES/exceptions/Linux-syscall-note`。
 - `linux/`：Linux 7.4.0 上游源码树，保留每个文件的原始版权与 SPDX 标识。
@@ -17,7 +18,7 @@ FERRIX 作为衍生作品，整体必须按 GPL-2.0 分发。
 
 向他人分发 FERRIX 内核（源码或二进制）时：
 
-1. 提供完整的 GPL-2.0 条款（`COPYING`、`LICENSES/preferred/GPL-2.0`）以及
+1. 提供完整的 GPL-2.0 条款（`COPYING`/`LICENSE`、`LICENSES/preferred/GPL-2.0`）以及
    Linux-syscall-note 和其他适用的许可证文本。
 2. 保留所有原版权声明、作者信息与 SPDX 标识；对修改过的文件加注显著的
    “已修改”声明和修改日期（GPLv2 §2(a)）。

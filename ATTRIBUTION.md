@@ -9,7 +9,7 @@ FERRIX is based on the Linux kernel.
 - **Upstream copyright**: Copyright (C) 1991-2026 Linus Torvalds and the Linux
   kernel contributors. Individual files retain their own copyright notices.
 - **Upstream license**: GPL-2.0-only, with the Linux-syscall-note exception for
-  designated UAPI files. See `COPYING`, `LICENSES/`, and the SPDX identifier in
+  designated UAPI files. See `linux/COPYING`, `LICENSES/`, and the SPDX identifier in
   each source file.
 
 ## Modifications
@@ -23,7 +23,9 @@ FERRIX is based on the Linux kernel.
 
 ## License texts
 
-- `COPYING`: upstream Linux licensing statement.
+- `LICENSE`, `COPYING`: plain GPL-2.0 text (kept at the repository root for
+  GitHub license detection).
+- `linux/COPYING`: upstream Linux licensing statement.
 - `LICENSES/preferred/GPL-2.0`: GNU General Public License version 2.
 - `LICENSES/exceptions/Linux-syscall-note`: the Linux syscall exception.
 - Other license texts shipped by Linux are preserved under `LICENSES/`.

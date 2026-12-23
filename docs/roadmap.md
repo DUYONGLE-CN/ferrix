@@ -3,7 +3,7 @@
 ## 阶段 0：法务与上游基线（已完成）
 
 - [x] 选择路线 B：FERRIX 基于 Linux 内核。
-- [x] 根目录改为 GPL-2.0-only：`COPYING`、`LICENSES/` 来自 Linux 7.4.0。
+- [x] 根目录改为 GPL-2.0-only：`LICENSE`/`COPYING` 为 GPL-2.0 全文，`LICENSES/` 来自 Linux 7.4.0，`linux/COPYING` 保留上游声明。
 - [x] FERRIX 自有代码 SPDX 改为 `GPL-2.0-only`。
 - [x] 解压 `linux-7.4.tar.xz` 到 `linux/`，保留全部版权与许可证声明。
 - [x] 编写归属声明 `ATTRIBUTION.md` 与合规文档。
