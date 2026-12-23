@@ -1,0 +1,14 @@
+[package]
+name = "ferrix-kernel"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+description = "FERRIX: a from-scratch Rust kernel with a Linux-compatible ABI"
+
+[[bin]]
+name = "ferrix-kernel"
+path = "src/main.rs"
+test = false
+bench = false

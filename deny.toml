@@ -1,0 +1,19 @@
+# FERRIX is GPL-2.0-only. Apache-2.0 is intentionally NOT allowed on its own:
+# Apache-2.0-only is incompatible with GPL-2.0. Dual-licensed crates such as
+# `MIT OR Apache-2.0` pass via the MIT option.
+[licenses]
+allow = [
+    "GPL-2.0-only",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "Unicode-3.0",
+]
+confidence-threshold = 0.93
+
+[bans]
+multiple-versions = "warn"
+wildcards = "allow"

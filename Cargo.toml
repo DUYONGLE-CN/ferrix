@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["kernel", "xtask"]
+default-members = ["xtask"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "GPL-2.0-only"
+authors = ["The FERRIX Authors"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+menu "FERRIX"
+
+config FERRIX
+	bool "FERRIX kernel components"
+	depends on RUST
+	help
+	  Enable FERRIX-specific kernel components implemented in Rust.
+
+	  FERRIX is a Linux-based kernel project. New FERRIX code lives under
+	  ferrix/ and is written in Rust using the Linux kernel abstractions.
+
+if FERRIX
+
+config FERRIX_HELLO
+	tristate "FERRIX hello module"
+	help
+	  Minimal FERRIX Rust module used to validate the build and boot
+	  integration.
+
+	  To compile this as a module, choose M here: the module will be
+	  called ferrix_hello. If built-in, it prints a message during
+	  kernel initialization.
+
+	  If unsure, say N.
+
+config FERRIX_RUST_BCD
+	bool "Rust implementation of lib/bcd.c"
+	help
+	  Use FERRIX's Rust implementation of the BCD helpers
+	  (_bcd2bin and _bin2bcd) instead of the C implementation in
+	  lib/bcd.c. Both keep the same exported ABI.
+
+	  Default is N, which keeps the original C implementation.
+
+config FERRIX_RUST_MEMWEIGHT
+	bool "Rust implementation of lib/memweight.c"
+	help
+	  Use FERRIX's Rust implementation of memweight() instead of the C
+	  implementation in lib/memweight.c. Both keep the same exported ABI.
+
+	  Default is N, which keeps the original C implementation.
+
+config FERRIX_DEV
+	tristate "FERRIX character device"
+	help
+	  FERRIX misc character device exposing /dev/ferrix with read/write
+	  buffering and a small ioctl interface. This is the first FERRIX
+	  leaf driver implemented in Rust.
+
+	  To compile this as a module, choose M here: the module will be
+	  called ferrix_dev.
+
+	  If unsure, say N.
+
+endif
+endmenu

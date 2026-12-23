@@ -1,0 +1,15 @@
+# FERRIX 对 Linux 7.4 上游树的修改记录
+
+上游版本：Linux 7.4.0（*Baby Opossum Posse*）。
+
+所有修改均遵守 GPL-2.0 §2(a)：保留原有版权与 SPDX 头，在修改处标注修改
+说明与日期。本文件随修改持续更新。
+
+| 日期 | 文件/目录 | 修改 | 原因 |
+| --- | --- | --- | --- |
+| 2026-12-23 | `linux/Kconfig` | 增加 `source "ferrix/Kconfig"` | 引入 FERRIX 配置菜单 |
+| 2026-12-23 | `linux/Kbuild` | 增加 `obj-$(CONFIG_FERRIX) += ferrix/` | 构建 FERRIX Rust 模块目录 |
+| 2026-12-23 | `linux/lib/Makefile` | 增加 `ifneq ($(CONFIG_FERRIX_RUST_BCD),y)` / `ifneq ($(CONFIG_FERRIX_RUST_MEMWEIGHT),y)` 条件，开启时跳过对应 C 对象 | 允许 Rust 实现替换 C `lib/bcd.c`、`lib/memweight.c` |
+| 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与 BCD/memweight Rust 实现 |
+
+其余上游文件当前保持不变。

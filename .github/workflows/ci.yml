@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-none, aarch64-unknown-none
+      - name: Build both architectures
+        run: cargo xtask build --arch all
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-none, aarch64-unknown-none
+      - name: Install QEMU and binutils
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-system-arm binutils
+      - name: x86_64 smoke test
+        run: |
+          set +e
+          timeout 12s cargo xtask run --arch x86_64 > /tmp/x86.log 2>&1
+          cat /tmp/x86.log
+          grep -q "FERRIX kernel" /tmp/x86.log
+      - name: aarch64 smoke test
+        run: |
+          set +e
+          timeout 12s cargo xtask run --arch aarch64 > /tmp/arm.log 2>&1
+          cat /tmp/arm.log
+          grep -q "FERRIX kernel" /tmp/arm.log
