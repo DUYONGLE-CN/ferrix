@@ -38,13 +38,19 @@ impl virtio::Driver for FerrixVirtioProbe {
             id.device,
             id.vendor
         );
+
+        let vq = dev.find_one_vq(c"ferrix-probe", None)?;
+        pr_info!("FERRIX virtio probe: queue size={}\n", vq.size());
+        dev.device_ready();
+
         Ok(Self)
     }
 
     fn unbind<'bound>(
-        _dev: &'bound virtio::Device<device::Core<'_>>,
+        dev: &'bound virtio::Device<device::Core<'_>>,
         _this: Pin<&'bound Self::Data<'bound>>,
     ) {
+        dev.del_vqs();
         pr_info!("FERRIX virtio probe: removed\n");
     }
 }

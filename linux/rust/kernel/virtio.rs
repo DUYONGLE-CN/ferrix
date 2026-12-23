@@ -10,6 +10,7 @@
 //! this as drivers need them.
 
 use core::{
+    ffi::c_void,
     marker::PhantomData,
     mem::offset_of,
     pin::Pin,
@@ -179,6 +180,134 @@ impl<Ctx: device::DeviceContext> Device<Ctx> {
         // SAFETY: By the type invariant `self.as_raw()` is a valid pointer to a
         // `struct virtio_device`.
         unsafe { (*self.as_raw()).id }
+    }
+
+    /// Allocate a single virtqueue with the given name and optional callback.
+    pub fn find_one_vq(
+        &self,
+        name: &CStr,
+        callback: Option<unsafe extern "C" fn(*mut bindings::virtqueue)>,
+    ) -> Result<VirtQueue> {
+        let mut vq: *mut bindings::virtqueue = core::ptr::null_mut();
+
+        // SAFETY: `self.as_raw()` is a valid virtio device; `name` is a valid C string and
+        // `callback` is either NULL or a valid callback pointer.
+        to_result(unsafe {
+            bindings::virtio_find_one_vq(
+                self.as_raw(),
+                &mut vq,
+                name.as_char_ptr(),
+                callback,
+            )
+        })?;
+
+        // SAFETY: On success the helper returns a valid virtqueue pointer.
+        unsafe { VirtQueue::from_raw(vq) }
+    }
+
+    /// Notify the device that the driver is ready to use its queues.
+    pub fn device_ready(&self) {
+        // SAFETY: `self.as_raw()` is a valid virtio device.
+        unsafe { bindings::virtio_device_ready(self.as_raw()) };
+    }
+
+    /// Delete all virtqueues created by find_vqs().
+    pub fn del_vqs(&self) {
+        // SAFETY: `self.as_raw()` is a valid virtio device.
+        unsafe { bindings::virtio_del_vqs(self.as_raw()) };
+    }
+
+    /// Check whether the device offers a feature bit.
+    pub fn has_feature(&self, bit: u32) -> bool {
+        // SAFETY: `self.as_raw()` is a valid virtio device.
+        unsafe { bindings::virtio_has_feature(self.as_raw(), bit) }
+    }
+}
+
+/// A virtqueue returned by `Device::find_one_vq`.
+///
+/// The queue itself is owned by the virtio device and freed by `Device::del_vqs`.
+pub struct VirtQueue(NonNull<bindings::virtqueue>);
+
+impl VirtQueue {
+    /// # Safety
+    ///
+    /// `ptr` must be a valid virtqueue pointer returned by `find_vqs`.
+    unsafe fn from_raw(ptr: *mut bindings::virtqueue) -> Result<Self> {
+        NonNull::new(ptr).map(Self).ok_or(EINVAL)
+    }
+
+    /// Returns the raw `struct virtqueue *`.
+    pub fn as_raw(&self) -> *mut bindings::virtqueue {
+        self.0.as_ptr()
+    }
+
+    /// Returns the ring size of this virtqueue.
+    pub fn size(&self) -> u32 {
+        // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
+        unsafe { bindings::virtqueue_get_vring_size(self.as_raw()) as u32 }
+    }
+
+    /// Returns whether the queue is broken.
+    pub fn is_broken(&self) -> bool {
+        // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
+        unsafe { bindings::virtqueue_is_broken(self.as_raw()) }
+    }
+
+    /// Adds an out buffer described by `sg`.
+    pub fn add_outbuf(
+        &self,
+        sg: &mut [bindings::scatterlist],
+        data: *mut c_void,
+        gfp: bindings::gfp_t,
+    ) -> Result {
+        // SAFETY: The caller passes a valid scatterlist array and gfp mask.
+        to_result(unsafe {
+            bindings::virtqueue_add_outbuf(
+                self.as_raw(),
+                sg.as_mut_ptr(),
+                sg.len() as u32,
+                data,
+                gfp,
+            )
+        })
+    }
+
+    /// Adds an in buffer described by `sg`.
+    pub fn add_inbuf(
+        &self,
+        sg: &mut [bindings::scatterlist],
+        data: *mut c_void,
+        gfp: bindings::gfp_t,
+    ) -> Result {
+        // SAFETY: The caller passes a valid scatterlist array and gfp mask.
+        to_result(unsafe {
+            bindings::virtqueue_add_inbuf(
+                self.as_raw(),
+                sg.as_mut_ptr(),
+                sg.len() as u32,
+                data,
+                gfp,
+            )
+        })
+    }
+
+    /// Kicks the device after adding buffers.
+    pub fn kick(&self) -> bool {
+        // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
+        unsafe { bindings::virtqueue_kick(self.as_raw()) }
+    }
+
+    /// Disables callbacks for this queue.
+    pub fn disable_cb(&self) {
+        // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
+        unsafe { bindings::virtqueue_disable_cb(self.as_raw()) };
+    }
+
+    /// Enables callbacks for this queue.
+    pub fn enable_cb(&self) -> bool {
+        // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
+        unsafe { bindings::virtqueue_enable_cb(self.as_raw()) }
     }
 }
 
