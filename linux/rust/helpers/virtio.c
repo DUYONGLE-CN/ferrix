@@ -41,6 +41,13 @@ rust_helper_virtio_find_two_vqs(struct virtio_device *vdev,
 }
 
 __rust_helper void
+rust_helper_virtio_config_get(struct virtio_device *vdev, unsigned int offset,
+			      void *buf, unsigned int len)
+{
+	vdev->config->get(vdev, offset, buf, len);
+}
+
+__rust_helper void
 rust_helper_virtio_del_vqs(struct virtio_device *vdev)
 {
 	if (vdev->config->del_vqs)

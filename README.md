@@ -31,8 +31,9 @@ FERRIX 是一个基于 Linux 内核的 Rust 化操作系统内核项目。
   virtio 最小抽象与 `ferrix_virtio_probe` 探针驱动在 x86_64/aarch64 QEMU 上通过
   （`device=4 vendor=0x1af4`、`queue size=8`），单队列创建/释放与基础 virtqueue 操作已可用；
   `ferrix_virtio_console` 最小输入/输出链路在双架构 QEMU 上通过： virtconsole chardev 收到
-  `FERRIX virtio-console: hello from Rust`，宿主 stdin 输入也在驱动回调中打印收到
-  （hvc/tty 与 control queue/多端口待补）。
+  `FERRIX virtio-console: hello from Rust`，宿主 stdin 输入也在驱动回调中打印收到；
+  `ferrix_virtio_blk` 最小原始读链路在双架构 QEMU 读取 ext4 镜像 sector 2 并得到
+  `ext4_magic=0xef53`（hvc/tty、control queue、blk-mq 磁盘注册待补）。
 - 启动原型：`kernel/` 是一个独立的最小 `#![no_std]` Rust 内核原型，已在 QEMU 的
   `x86_64` 与 `aarch64` 上通过串口输出启动问候（M0）。它用于验证引导与 Rust
   裸机工具链，正式的 Rust 子系统重写将在 Linux 源码树内进行。

@@ -42,6 +42,19 @@ config FERRIX_RUST_MEMWEIGHT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_VIRTIO_BLK
+	bool "FERRIX Rust virtio-blk driver"
+	depends on VIRTIO
+	help
+	  Minimal FERRIX Rust virtio-blk driver. It creates the request queue,
+	  reads the device capacity and sends one raw read request for sector 0
+	  to validate the Rust virtqueue block data path. The C virtio_blk
+	  driver is skipped when this is enabled.
+
+	  This is an experimental step toward a full Rust blk-mq driver.
+
+	  If unsure, say N.
+
 config FERRIX_RUST_VIRTIO_CONSOLE
 	bool "FERRIX Rust virtio-console driver"
 	depends on VIRTIO

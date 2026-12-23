@@ -247,6 +247,19 @@ impl<Ctx: device::DeviceContext> Device<Ctx> {
         unsafe { bindings::virtio_del_vqs(self.as_raw()) };
     }
 
+    /// Read a configuration field from the device.
+    pub fn config_get(&self, offset: u32, buf: &mut [u8]) {
+        // SAFETY: `self.as_raw()` is a valid virtio device and `buf` is a writable slice.
+        unsafe {
+            bindings::virtio_config_get(
+                self.as_raw(),
+                offset,
+                buf.as_mut_ptr().cast(),
+                buf.len() as u32,
+            );
+        };
+    }
+
     /// Check whether the device offers a feature bit.
     pub fn has_feature(&self, bit: u32) -> bool {
         // SAFETY: `self.as_raw()` is a valid virtio device.
@@ -356,6 +369,34 @@ impl VirtQueue {
             buf.as_mut_ptr() as *mut c_void,
             gfp,
         )
+    }
+
+    /// Adds a scatterlist chain pair (out_sgs entries, in_sgs entries).
+    pub fn add_sgs(
+        &self,
+        sgs: &mut [*mut bindings::scatterlist],
+        out_sgs: u32,
+        in_sgs: u32,
+        data: *mut c_void,
+        gfp: Flags,
+    ) -> Result {
+        // SAFETY: Caller passes valid scatterlist chains and a non-NULL data cookie.
+        to_result(unsafe {
+            bindings::virtqueue_add_sgs(
+                self.as_raw(),
+                sgs.as_mut_ptr(),
+                out_sgs,
+                in_sgs,
+                data,
+                gfp.as_raw(),
+            )
+        })
+    }
+
+    /// Returns a completed buffer pointer, or NULL if none is available.
+    pub fn get_buf(&self, len: &mut u32) -> *mut c_void {
+        // SAFETY: `self.as_raw()` is a valid virtqueue pointer.
+        unsafe { bindings::virtqueue_get_buf(self.as_raw(), len) }
     }
 
     /// Kicks the device after adding buffers.

@@ -23,7 +23,10 @@ obj-$(CONFIG_BLK_DEV_LOOP)	+= loop.o
 obj-$(CONFIG_SUNVDC)		+= sunvdc.o
 
 obj-$(CONFIG_BLK_DEV_NBD)	+= nbd.o
+# FERRIX: allow Rust virtio-blk driver to replace C virtio_blk.o (modified 2026-12-23)
+ifneq ($(CONFIG_FERRIX_RUST_VIRTIO_BLK),y)
 obj-$(CONFIG_VIRTIO_BLK)	+= virtio_blk.o
+endif
 
 obj-$(CONFIG_XEN_BLKDEV_FRONTEND)	+= xen-blkfront.o
 obj-$(CONFIG_XEN_BLKDEV_BACKEND)	+= xen-blkback/

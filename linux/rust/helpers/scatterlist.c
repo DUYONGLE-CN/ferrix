@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0
 
 #include <linux/dma-direction.h>
+#include <linux/scatterlist.h>
+
+__rust_helper void rust_helper_sg_set_buf(struct scatterlist *sg, const void *buf,
+					  unsigned int buflen)
+{
+	sg_set_buf(sg, buf, buflen);
+}
 
 __rust_helper dma_addr_t rust_helper_sg_dma_address(struct scatterlist *sg)
 {

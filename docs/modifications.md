@@ -22,6 +22,10 @@
 | 2026-12-23 | `linux/ferrix/ferrix_virtio_console.rs` | 新增最小 Rust virtio-console 驱动 | V01-04：virtio-console 输出链路 |
 | 2026-12-23 | `linux/rust/kernel/virtio.rs` | 新增 `VirtQueue::add_inbuf_single()` | V01-04：virtio-console 输入路径 |
 | 2026-12-23 | `linux/ferrix/ferrix_virtio_console.rs` | 增加输入缓冲提交与 `input_callback` 接收 | V01-04：virtio-console 输入路径 |
-| 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
+| 2026-12-23 | `linux/drivers/block/Makefile` | `CONFIG_FERRIX_RUST_VIRTIO_BLK=y` 时跳过 C `virtio_blk.o` | V01-05：Rust/C virtio-blk 二选一 |
+| 2026-12-23 | `linux/rust/helpers/virtio.c`、`scatterlist.c` | 新增 `virtio_config_get`、`sg_set_buf` helper | V01-05：virtio-blk 配置读取与 scatterlist |
+| 2026-12-23 | `linux/rust/kernel/virtio.rs` | 新增 `config_get`、`add_sgs`、`get_buf` | V01-05：virtio-blk 请求提交 |
+| 2026-12-23 | `linux/ferrix/ferrix_virtio_blk.rs` | 新增最小 Rust virtio-blk 驱动（原始读请求） | V01-05：virtio-blk 数据通路 |
+| 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs`、`ferrix_virtio_blk.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 
 其余上游文件当前保持不变。
