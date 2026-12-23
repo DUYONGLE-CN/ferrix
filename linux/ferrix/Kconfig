@@ -42,6 +42,17 @@ config FERRIX_RUST_MEMWEIGHT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_VIRTIO_NET
+	bool "FERRIX Rust virtio-net driver"
+	depends on VIRTIO
+	help
+	  Minimal FERRIX Rust virtio-net driver. It creates the RX/TX queues,
+	  reads the MAC address and sends one ARP request to validate the Rust
+	  virtqueue network TX path. Full netdev integration is not included
+	  yet.
+
+	  If unsure, say N.
+
 config FERRIX_RUST_VIRTIO_BLK
 	bool "FERRIX Rust virtio-blk driver"
 	depends on VIRTIO

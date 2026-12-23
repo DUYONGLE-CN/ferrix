@@ -12,7 +12,7 @@
 - 阶段 0–2：GPL-2.0-only、Linux 7.4 完整上游树、双架构基线启动、CONFIG_RUST 接入、Rust 代码约定与骨架。
 - 阶段 3 已开始：`ferrix_dev` 字符设备、`lib/bcd.c` 与 `lib/memweight.c` 的 Rust 二选一替换、KUnit 双架构通过。
 - 所有产物在 `build/`，日志在 `build/logs/`，规则见 `docs/rust-conventions.md`。
-- **v0.1 进展**：V01-01 已完成（Alpine 3.25.1 最小 rootfs + init，双架构 QEMU 冒烟通过）；V01-02 已完成 x86_64 内嵌 rootfs 内核 + UEFI ESP/VMDK（OVMF 实测启动）与 aarch64 QEMU 启动脚本；V01-03 已完成 virtio 驱动注册/设备包装、单队列创建/删除与基本 virtqueue 操作，并双架构 QEMU probe（queue size=8）验证；V01-04 已完成最小 Rust virtio-console 输入/输出链路（双架构 chardev 收发问候与宿主输入）；V01-05 已完成 Rust virtio-blk 原始读链路（双架构读取 ext4 镜像 sector 2，ext4_magic=0xef53），blk-mq 磁盘注册与外部 rootfs 挂载待补；hvc/tty 与 control queue/多端口待补。详见 `docs/v0.1.md`。
+- **v0.1 进展**：V01-01 已完成（Alpine 3.25.1 最小 rootfs + init，双架构 QEMU 冒烟通过）；V01-02 已完成 x86_64 内嵌 rootfs 内核 + UEFI ESP/VMDK（OVMF 实测启动）与 aarch64 QEMU 启动脚本；V01-03 已完成 virtio 驱动注册/设备包装、单队列创建/删除与基本 virtqueue 操作，并双架构 QEMU probe（queue size=8）验证；V01-04 已完成最小 Rust virtio-console 输入/输出链路（双架构 chardev 收发问候与宿主输入）；V01-05 已完成 Rust virtio-blk 原始读链路（双架构读取 ext4 镜像 sector 2，ext4_magic=0xef53）；V01-06 已完成 Rust virtio-net 最小 ARP 发送链路（双架构 filter-dump 捕获广播帧），netdev/NAPI、RX 与网络协议待补；hvc/tty 与 control queue/多端口、blk-mq 磁盘注册与外部 rootfs 挂载待补。详见 `docs/v0.1.md`。
 
 ## 工作流（每个任务 Definition of Done）
 
@@ -22,7 +22,7 @@
 4. 加 KUnit/用户态测试；
 5. 构建并启动 x86_64 + aarch64 QEMU，记录日志与产物；
 6. 更新 `docs/modifications.md`、`docs/baseline.md`、`docs/roadmap.md`；
-7. commit 并推送到本地 Gitea。
+7. commit 并推送到 GitHub。
 
 ---
 
@@ -39,7 +39,7 @@
 | V01-05 | Rust virtio-blk 驱动 + 文件系统挂载（ext4/FAT，默认 C 回退） | V01-03、V01-01 | 可读写 rootfs 镜像文件 |
 | V01-06 | Rust virtio-net 驱动 + 网络：DHCP/静态地址、ping、SSH | V01-03、V01-01 | 双架构网络可达，SSH 登录 shell |
 | V01-07 | ABI/回归测试套件：KUnit + 静态 musl 用户态 + 核心 syscall 冒烟，接入 CI | V01-01..06 | CI 两架构全绿，日志归档 |
-| V01-08 | 发布打包：可复现构建脚本、源码包、GPL 许可证/归因、安装文档、镜像产物 | V01-01..07 | Gitea tag `v0.1`，release 附源码与产物 |
+| V01-08 | 发布打包：可复现构建脚本、源码包、GPL 许可证/归因、安装文档、镜像产物 | V01-01..07 | GitHub tag `v0.1`，release 附源码与产物 |
 
 **v0.1 完成标志**：`qemu` 一键启动两架构到 shell，virtio-blk 根文件系统可写，virtio-net 可连通并 SSH，KUnit/ABI 测试通过，源码包与许可证完整。
 

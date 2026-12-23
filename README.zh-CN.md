@@ -30,6 +30,8 @@ English version: [`README.md`](README.md)
 - 最小 `rust/kernel` virtio 抽象与 `virtio-rng` 探针驱动。
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
 - 最小 Rust `virtio-blk` 原始读链路，可读取 ext4 superblock。
+- 最小 Rust `virtio-net` 探针：读取 MAC 地址并通过 QEMU virtio-net 发送 ARP 请求
+  （用 QEMU `filter-dump` 验证）。
 
 具体命令、内核构建编号与日志在 [`docs/baseline.md`](docs/baseline.md) 与 [`docs/v0.1.md`](docs/v0.1.md)。
 

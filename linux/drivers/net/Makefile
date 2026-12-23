@@ -32,7 +32,10 @@ obj-$(CONFIG_NET_TEAM) += team/
 obj-$(CONFIG_TUN) += tun.o
 obj-$(CONFIG_TAP) += tap.o
 obj-$(CONFIG_VETH) += veth.o
+# FERRIX: allow Rust virtio-net driver to replace C virtio_net.o (modified 2026-12-23)
+ifneq ($(CONFIG_FERRIX_RUST_VIRTIO_NET),y)
 obj-$(CONFIG_VIRTIO_NET) += virtio_net.o
+endif
 obj-$(CONFIG_VXLAN) += vxlan/
 obj-$(CONFIG_GENEVE) += geneve.o
 obj-$(CONFIG_BAREUDP) += bareudp.o

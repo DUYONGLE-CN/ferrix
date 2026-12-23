@@ -30,6 +30,8 @@ The following was tested on QEMU `x86_64` and `aarch64`:
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
 - Minimal Rust `virtio-blk` raw read path that reads an ext4 superblock.
+- Minimal Rust `virtio-net` probe that reads the MAC address and sends an ARP
+  request over a QEMU virtio-net device (verified with QEMU `filter-dump`).
 
 Exact commands, kernel build numbers, and logs are in [`docs/baseline.md`](docs/baseline.md) and [`docs/v0.1.md`](docs/v0.1.md).
 

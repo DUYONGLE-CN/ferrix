@@ -7,3 +7,4 @@ obj-$(CONFIG_FERRIX_RUST_MEMWEIGHT) += ferrix_memweight.o memweight_exports.o
 obj-$(CONFIG_FERRIX_VIRTIO_PROBE) += ferrix_virtio_probe.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_CONSOLE) += ferrix_virtio_console.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_BLK) += ferrix_virtio_blk.o
+obj-$(CONFIG_FERRIX_RUST_VIRTIO_NET) += ferrix_virtio_net.o

@@ -248,16 +248,38 @@ impl<Ctx: device::DeviceContext> Device<Ctx> {
     }
 
     /// Read a configuration field from the device.
+    ///
+    /// The virtio-pci transport only accepts 1/2/4/8-byte config accesses, so
+    /// larger reads are split into supported chunks.
     pub fn config_get(&self, offset: u32, buf: &mut [u8]) {
-        // SAFETY: `self.as_raw()` is a valid virtio device and `buf` is a writable slice.
-        unsafe {
-            bindings::virtio_config_get(
-                self.as_raw(),
-                offset,
-                buf.as_mut_ptr().cast(),
-                buf.len() as u32,
-            );
-        };
+        let mut pos = 0usize;
+        let mut off = offset;
+
+        while pos < buf.len() {
+            let remaining = buf.len() - pos;
+            let chunk = if remaining >= 8 {
+                8
+            } else if remaining >= 4 {
+                4
+            } else if remaining >= 2 {
+                2
+            } else {
+                1
+            };
+
+            // SAFETY: `self.as_raw()` is a valid virtio device and the slice is writable.
+            unsafe {
+                bindings::virtio_config_get(
+                    self.as_raw(),
+                    off,
+                    buf[pos..].as_mut_ptr().cast(),
+                    chunk as u32,
+                );
+            };
+
+            pos += chunk;
+            off += chunk as u32;
+        }
     }
 
     /// Check whether the device offers a feature bit.
