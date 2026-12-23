@@ -14,17 +14,24 @@ if [ ! -e /dev/console ]; then
     /bin/busybox mknod /dev/console c 5 1 2>/dev/null || true
 fi
 
+log_msg() {
+    echo "$*"
+    if [ -e /dev/ttyS0 ]; then
+        echo "$*" > /dev/ttyS0 2>/dev/null || true
+    fi
+}
+
 ARCH=$(/bin/busybox uname -m)
 REL=$(cat /etc/alpine-release 2>/dev/null || echo unknown)
 
-echo "FERRIX v0.1: init reached on $ARCH"
-echo "FERRIX v0.1: rootfs Alpine $REL"
+log_msg "FERRIX v0.1: init reached on $ARCH"
+log_msg "FERRIX v0.1: rootfs Alpine $REL"
 
 # Automated smoke path: append ferrix.test=1 to the kernel command line.
 if /bin/busybox grep -q 'ferrix.test=1' /proc/cmdline 2>/dev/null; then
-    echo "FERRIX-TEST: rootfs smoke ok"
+    log_msg "FERRIX-TEST: rootfs smoke ok"
     /bin/busybox poweroff -f 2>/dev/null || reboot -f
 fi
 
-echo "FERRIX v0.1: starting shell"
+log_msg "FERRIX v0.1: starting shell"
 exec /bin/sh -i
