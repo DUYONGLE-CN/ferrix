@@ -5,3 +5,4 @@ obj-$(CONFIG_FERRIX_DEV) += ferrix_dev.o
 obj-$(CONFIG_FERRIX_RUST_BCD) += ferrix_bcd.o bcd_exports.o
 obj-$(CONFIG_FERRIX_RUST_MEMWEIGHT) += ferrix_memweight.o memweight_exports.o
 obj-$(CONFIG_FERRIX_VIRTIO_PROBE) += ferrix_virtio_probe.o
+obj-$(CONFIG_FERRIX_RUST_VIRTIO_CONSOLE) += ferrix_virtio_console.o

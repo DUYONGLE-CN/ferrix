@@ -12,7 +12,7 @@
 - 阶段 0–2：GPL-2.0-only、Linux 7.4 完整上游树、双架构基线启动、CONFIG_RUST 接入、Rust 代码约定与骨架。
 - 阶段 3 已开始：`ferrix_dev` 字符设备、`lib/bcd.c` 与 `lib/memweight.c` 的 Rust 二选一替换、KUnit 双架构通过。
 - 所有产物在 `build/`，日志在 `build/logs/`，规则见 `docs/rust-conventions.md`。
-- **v0.1 进展**：V01-01 已完成（Alpine 3.25.1 最小 rootfs + init，双架构 QEMU 冒烟通过）；V01-02 已完成 x86_64 内嵌 rootfs 内核 + UEFI ESP/VMDK（OVMF 实测启动）与 aarch64 QEMU 启动脚本；V01-03 已完成 virtio 驱动注册/设备包装、单队列创建/删除与基本 virtqueue 操作，并双架构 QEMU probe（queue size=8）验证。详见 `docs/v0.1.md`。
+- **v0.1 进展**：V01-01 已完成（Alpine 3.25.1 最小 rootfs + init，双架构 QEMU 冒烟通过）；V01-02 已完成 x86_64 内嵌 rootfs 内核 + UEFI ESP/VMDK（OVMF 实测启动）与 aarch64 QEMU 启动脚本；V01-03 已完成 virtio 驱动注册/设备包装、单队列创建/删除与基本 virtqueue 操作，并双架构 QEMU probe（queue size=8）验证；V01-04 已完成最小 Rust virtio-console 输出链路（双架构 chardev 收到问候），hvc/tty 与输入/control queue 待补。详见 `docs/v0.1.md`。
 
 ## 工作流（每个任务 Definition of Done）
 

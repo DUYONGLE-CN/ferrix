@@ -20,6 +20,26 @@ rust_helper_virtio_find_one_vq(struct virtio_device *vdev, struct virtqueue **vq
 	return virtio_find_vqs(vdev, 1, vq, &info, NULL);
 }
 
+__rust_helper int
+rust_helper_virtio_find_two_vqs(struct virtio_device *vdev,
+				struct virtqueue **vq0, struct virtqueue **vq1,
+				const char *name0, const char *name1,
+				vq_callback_t *cb0, vq_callback_t *cb1)
+{
+	struct virtqueue *vqs[2];
+	struct virtqueue_info info[2] = {
+		{ .name = name0, .callback = cb0, .ctx = false },
+		{ .name = name1, .callback = cb1, .ctx = false },
+	};
+	int ret = virtio_find_vqs(vdev, 2, vqs, info, NULL);
+
+	if (ret)
+		return ret;
+	*vq0 = vqs[0];
+	*vq1 = vqs[1];
+	return 0;
+}
+
 __rust_helper void
 rust_helper_virtio_del_vqs(struct virtio_device *vdev)
 {

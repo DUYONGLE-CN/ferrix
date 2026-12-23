@@ -42,6 +42,19 @@ config FERRIX_RUST_MEMWEIGHT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_VIRTIO_CONSOLE
+	bool "FERRIX Rust virtio-console driver"
+	depends on VIRTIO
+	help
+	  Minimal FERRIX Rust virtio-console driver. It creates the port 0
+	  input/output virtqueues and sends a greeting on the output queue.
+	  When enabled, the C virtio_console driver is not built.
+
+	  This is an experimental step toward a full Rust virtio-console
+	  implementation (no hvc/tty registration yet).
+
+	  If unsure, say N.
+
 config FERRIX_VIRTIO_PROBE
 	tristate "FERRIX virtio probe driver"
 	depends on VIRTIO

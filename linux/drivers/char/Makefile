@@ -8,7 +8,10 @@ obj-$(CONFIG_TTY_PRINTK)	+= ttyprintk.o
 obj-y				+= misc.o
 obj-$(CONFIG_TEST_MISC_MINOR)	+= misc_minor_kunit.o
 obj-$(CONFIG_ATARI_DSP56K)	+= dsp56k.o
+# FERRIX: allow Rust virtio-console driver to replace C virtio_console.o (modified 2026-12-23)
+ifneq ($(CONFIG_FERRIX_RUST_VIRTIO_CONSOLE),y)
 obj-$(CONFIG_VIRTIO_CONSOLE)	+= virtio_console.o
+endif
 obj-$(CONFIG_UV_MMTIMER)	+= uv_mmtimer.o
 obj-$(CONFIG_IBM_BSR)		+= bsr.o
 

@@ -21,6 +21,7 @@ use core::{
 };
 
 use crate::{
+    alloc::Flags,
     bindings,
     device,
     device_id::RawDeviceId,
@@ -205,6 +206,35 @@ impl<Ctx: device::DeviceContext> Device<Ctx> {
         unsafe { VirtQueue::from_raw(vq) }
     }
 
+    /// Allocate two virtqueues in one find_vqs call.
+    pub fn find_two_vqs(
+        &self,
+        name0: &CStr,
+        name1: &CStr,
+        callback0: Option<unsafe extern "C" fn(*mut bindings::virtqueue)>,
+        callback1: Option<unsafe extern "C" fn(*mut bindings::virtqueue)>,
+    ) -> Result<(VirtQueue, VirtQueue)> {
+        let mut vq0: *mut bindings::virtqueue = core::ptr::null_mut();
+        let mut vq1: *mut bindings::virtqueue = core::ptr::null_mut();
+
+        // SAFETY: `self.as_raw()` is a valid virtio device; the names are valid C strings and
+        // callbacks are either NULL or valid callback pointers.
+        to_result(unsafe {
+            bindings::virtio_find_two_vqs(
+                self.as_raw(),
+                &mut vq0,
+                &mut vq1,
+                name0.as_char_ptr(),
+                name1.as_char_ptr(),
+                callback0,
+                callback1,
+            )
+        })?;
+
+        // SAFETY: On success the helper returns valid virtqueue pointers.
+        unsafe { Ok((VirtQueue::from_raw(vq0)?, VirtQueue::from_raw(vq1)?)) }
+    }
+
     /// Notify the device that the driver is ready to use its queues.
     pub fn device_ready(&self) {
         // SAFETY: `self.as_raw()` is a valid virtio device.
@@ -259,7 +289,7 @@ impl VirtQueue {
         &self,
         sg: &mut [bindings::scatterlist],
         data: *mut c_void,
-        gfp: bindings::gfp_t,
+        gfp: Flags,
     ) -> Result {
         // SAFETY: The caller passes a valid scatterlist array and gfp mask.
         to_result(unsafe {
@@ -268,7 +298,7 @@ impl VirtQueue {
                 sg.as_mut_ptr(),
                 sg.len() as u32,
                 data,
-                gfp,
+                gfp.as_raw(),
             )
         })
     }
@@ -278,7 +308,7 @@ impl VirtQueue {
         &self,
         sg: &mut [bindings::scatterlist],
         data: *mut c_void,
-        gfp: bindings::gfp_t,
+        gfp: Flags,
     ) -> Result {
         // SAFETY: The caller passes a valid scatterlist array and gfp mask.
         to_result(unsafe {
@@ -287,9 +317,27 @@ impl VirtQueue {
                 sg.as_mut_ptr(),
                 sg.len() as u32,
                 data,
-                gfp,
+                gfp.as_raw(),
             )
         })
+    }
+
+    /// Adds a single out buffer and returns the add result.
+    ///
+    /// The caller must keep `buf` alive until the device has consumed it.
+    pub fn add_outbuf_single(&self, buf: &[u8], gfp: Flags) -> Result {
+        let mut sg: bindings::scatterlist = unsafe { core::mem::zeroed() };
+
+        // SAFETY: `buf` is a valid slice and the scatterlist is writable.
+        unsafe {
+            bindings::sg_init_one(&mut sg, buf.as_ptr().cast(), buf.len() as u32);
+        }
+
+        self.add_outbuf(
+            core::slice::from_mut(&mut sg),
+            buf.as_ptr() as *mut c_void,
+            gfp,
+        )
     }
 
     /// Kicks the device after adding buffers.
