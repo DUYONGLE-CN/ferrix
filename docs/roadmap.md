@@ -31,7 +31,7 @@
   `ferrix_hello.rs`、GPL-2.0-only SPDX、`kernel` crate 使用规范、测试方式
   （见 `docs/rust-conventions.md`）。
 
-## 阶段 3：叶子子系统 Rust 重写（进行中）
+## 阶段 3：叶子子系统 Rust 实验替换（进行中）
 
 - [x] 第一个 FERRIX 叶子驱动：`linux/ferrix/ferrix_dev.rs`（misc 字符设备
   `/dev/ferrix`，ioctl + read/write），QEMU `x86_64` 与 `aarch64` 用户态测试通过

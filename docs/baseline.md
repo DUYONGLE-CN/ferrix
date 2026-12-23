@@ -8,9 +8,10 @@ GNU make 4.3，rustc 1.100.1，bindgen 0.73.2，libclang 18，QEMU 8.2.2。
 为保持仓库内 `linux/` 完全未被构建产物污染，基线构建在 WSL 原生文件系统进行：
 
 ```sh
+REPO=/path/to/Ferrix
 export BUILD=$HOME/ferrix-build
 mkdir -p "$BUILD"
-tar -xJf /mnt/d/agent_workspace/Ferrix/linux-7.4.tar.xz -C "$BUILD"
+tar -xJf "$REPO/linux-7.4.tar.xz" -C "$BUILD"
 mv "$BUILD/linux-7.4" "$BUILD/src"
 ```
 

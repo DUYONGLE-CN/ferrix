@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 publish = false
-description = "FERRIX: a from-scratch Rust kernel with a Linux-compatible ABI"
+description = "FERRIX independent minimal boot prototype"
 
 [[bin]]
 name = "ferrix-kernel"

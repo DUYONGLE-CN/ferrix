@@ -7,8 +7,9 @@ bring up the FERRIX toolchain:
 - aarch64: QEMU `virt` ELF boot, PL011 UART output;
 - output: serial console.
 
-It is **not** derived from Linux. The main FERRIX kernel is the Linux 7.4-based
-tree in [`../linux/`](../linux/), which will be incrementally rewritten in Rust.
+It is **not** derived from Linux. The main FERRIX tree is the Linux 7.4-based
+source in [`../linux/`](../linux/), where we experiment with adding small Rust
+components in a `linux/ferrix/` layer.
 This prototype remains as a small, fast testbed for boot, trap and Rust
 bare-metal experiments. Like the rest of FERRIX it is licensed GPL-2.0-only.
 

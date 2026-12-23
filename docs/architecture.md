@@ -2,12 +2,13 @@
 
 ## 方向
 
-FERRIX 以 **Linux 7.4.0 上游源码树**为基座，采用“保留上游、渐进用 Rust 重写”
-的路线，而不是从零重写整个内核：
+FERRIX 是一个早期实验项目：以 **Linux 7.4.0 上游源码树**为基座，在保留上游
+C 实现作为默认值的前提下，探索渐进加入少量 Rust 组件；它不是从零重写整个内核，
+也不声称替代 Linux。
 
 - 上游代码在 `linux/` 中保持完整与可构建；
-- Rust 重写以 Linux 自带 Rust 支持（`linux/rust/`）为基础；
-- 每次只替换一个边界清晰的子系统，保留 C 实现作为回退，直到 Rust 版本通过
+- Rust 实验以 Linux 自带 Rust 支持（`linux/rust/`）为基础；
+- 每次只尝试替换一个边界清晰的叶子部分，保留 C 实现作为回退，直到 Rust 版本通过
   测试；
 - 用户态 ABI 不破坏：syscall 号、结构布局、errno、信号、ELF 加载行为保持
   Linux 7.4 的语义；
@@ -42,7 +43,7 @@ Linux 衍生代码，也不承担最终内核职责。
 - 上游已有 Rust 基础设施；FERRIX 的 Rust 代码遵循
   `linux/Documentation/rust/` 与 `linux/Documentation/process/` 的规则。
 
-## Rust 重写策略
+## Rust 实验策略
 
 1. **基线先稳定**：在 QEMU 的 `x86_64` 与 `aarch64` 上构建并启动未修改的
    Linux 7.4，记录启动日志与测试命令。
