@@ -98,3 +98,6 @@ EXPORT_SYMBOL_GPL(xas_pause);
 EXPORT_SYMBOL_GPL(__xas_prev);
 EXPORT_SYMBOL_GPL(__xas_next);
 EXPORT_SYMBOL(xa_get_mark);
+EXPORT_SYMBOL_GPL(xas_find);
+EXPORT_SYMBOL_GPL(xas_find_marked);
+EXPORT_SYMBOL_GPL(xas_find_conflict);

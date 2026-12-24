@@ -300,6 +300,60 @@ fn xas_set_offset(xas: &mut bindings::xa_state) {
     xas.xa_offset = get_offset(xas.xa_index, xas.xa_node) as u8;
 }
 
+#[inline]
+fn xas_move_index(xas: &mut bindings::xa_state, offset: c_ulong) {
+    let shift = unsafe { (*xas.xa_node).shift } as u32;
+    xas.xa_index &= !((XA_CHUNK_MASK as c_ulong).wrapping_shl(shift));
+    xas.xa_index = xas.xa_index.wrapping_add(offset.wrapping_shl(shift));
+}
+
+#[inline]
+fn xas_next_offset(xas: &mut bindings::xa_state) {
+    xas.xa_offset = xas.xa_offset.wrapping_add(1);
+    let off = xas.xa_offset as c_ulong;
+    xas_move_index(xas, off);
+}
+
+#[inline]
+fn xas_top(node: *mut bindings::xa_node) -> bool {
+    (node as usize) <= (XAS_RESTART as usize)
+}
+
+#[inline]
+fn max_index(entry: *mut c_void) -> c_ulong {
+    if !xa_is_node(entry) {
+        return 0;
+    }
+    let node = unsafe { xa_to_node(entry) };
+    let shift = unsafe { (*node).shift } as u32;
+    (XA_CHUNK_SIZE as c_ulong)
+        .wrapping_shl(shift)
+        .wrapping_sub(1)
+}
+
+#[inline]
+unsafe fn xas_find_chunk(
+    xas: *mut bindings::xa_state,
+    advance: bool,
+    mark: bindings::xa_mark_t,
+) -> u32 {
+    unsafe {
+        let node = (*xas).xa_node;
+        let addr = node_marks_ptr(node, mark);
+        let mut offset = (*xas).xa_offset as u32;
+        if advance {
+            offset = offset.wrapping_add(1);
+        }
+        if offset < XA_CHUNK_SIZE {
+            let data = *addr & usize::MAX.wrapping_shl(offset);
+            if data != 0 {
+                return data.trailing_zeros();
+            }
+        }
+        XA_CHUNK_SIZE
+    }
+}
+
 unsafe fn xas_reload(xas: &mut bindings::xa_state) -> *mut c_void {
     unsafe {
         let node = xas.xa_node;
@@ -593,6 +647,238 @@ pub extern "C" fn __xas_next(xas: *mut bindings::xa_state) -> *mut c_void {
             x.xa_node = xa_to_node(entry);
             xas_set_offset(x);
         }
+    }
+}
+
+/// Find the next present entry in an XArray.
+#[no_mangle]
+pub extern "C" fn xas_find(xas: *mut bindings::xa_state, max: c_ulong) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+
+        if xas_error(x) != 0 || x.xa_node == XAS_BOUNDS {
+            return core::ptr::null_mut();
+        }
+        if x.xa_index > max {
+            return set_bounds(x);
+        }
+
+        if x.xa_node.is_null() {
+            x.xa_index = 1;
+            return set_bounds(x);
+        } else if x.xa_node == XAS_RESTART {
+            let entry = xas_load(xas);
+            if !entry.is_null() || xas_not_node(x.xa_node) {
+                return entry;
+            }
+        } else if x.xa_offset as u32 != get_offset(x.xa_index, x.xa_node) {
+            if (*x.xa_node).shift == 0 {
+                x.xa_offset = (((x.xa_index.wrapping_sub(1)) & XA_CHUNK_MASK as c_ulong) + 1) as u8;
+            } else {
+                x.xa_offset = get_offset(x.xa_index, x.xa_node) as u8;
+            }
+        }
+
+        xas_next_offset(x);
+
+        while !x.xa_node.is_null() && x.xa_index <= max {
+            if x.xa_offset as u32 == XA_CHUNK_SIZE {
+                x.xa_offset = (*x.xa_node).offset.wrapping_add(1);
+                x.xa_node = (*x.xa_node).parent;
+                continue;
+            }
+
+            let entry = (*x.xa_node).slots[x.xa_offset as usize];
+            if xa_is_node(entry) {
+                x.xa_node = xa_to_node(entry);
+                x.xa_offset = 0;
+                continue;
+            }
+            if !entry.is_null() && !is_sibling(entry) {
+                return entry;
+            }
+
+            xas_next_offset(x);
+        }
+
+        if x.xa_node.is_null() {
+            x.xa_node = XAS_BOUNDS;
+        }
+        core::ptr::null_mut()
+    }
+}
+
+/// Find the next marked entry in an XArray.
+#[no_mangle]
+pub extern "C" fn xas_find_marked(
+    xas: *mut bindings::xa_state,
+    max: c_ulong,
+    mark: bindings::xa_mark_t,
+) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+        let mut advance = true;
+        let mut entry;
+
+        if xas_error(x) != 0 {
+            return core::ptr::null_mut();
+        }
+        if x.xa_index > max {
+            x.xa_node = XAS_RESTART;
+            return core::ptr::null_mut();
+        }
+
+        if x.xa_node.is_null() {
+            x.xa_index = 1;
+            if x.xa_index > max {
+                x.xa_node = XAS_RESTART;
+                return core::ptr::null_mut();
+            }
+            return set_bounds(x);
+        } else if xas_top(x.xa_node) {
+            advance = false;
+            entry = xa_head(x.xa);
+            x.xa_node = core::ptr::null_mut();
+            if x.xa_index > max_index(entry) {
+                if x.xa_index > max {
+                    x.xa_node = XAS_RESTART;
+                    return core::ptr::null_mut();
+                }
+                return set_bounds(x);
+            }
+            if !xa_is_node(entry) {
+                if xa_marked(x.xa, mark) {
+                    return entry;
+                }
+                x.xa_index = 1;
+                if x.xa_index > max {
+                    x.xa_node = XAS_RESTART;
+                    return core::ptr::null_mut();
+                }
+                return set_bounds(x);
+            }
+            x.xa_node = xa_to_node(entry);
+            x.xa_offset = (x.xa_index >> ((*x.xa_node).shift as u32)) as u8;
+        }
+
+        while x.xa_index <= max {
+            if x.xa_offset as u32 == XA_CHUNK_SIZE {
+                x.xa_offset = (*x.xa_node).offset.wrapping_add(1);
+                x.xa_node = (*x.xa_node).parent;
+                if x.xa_node.is_null() {
+                    break;
+                }
+                advance = false;
+                continue;
+            }
+
+            if !advance {
+                entry = (*x.xa_node).slots[x.xa_offset as usize];
+                if is_sibling(entry) {
+                    x.xa_offset = xa_to_sibling(entry) as u8;
+                    let off = x.xa_offset as c_ulong;
+                    xas_move_index(x, off);
+                }
+            }
+
+            let offset = xas_find_chunk(xas, advance, mark);
+            if offset > x.xa_offset as u32 {
+                advance = false;
+                xas_move_index(x, offset as c_ulong);
+                if x.xa_index.wrapping_sub(1) >= max {
+                    x.xa_node = XAS_RESTART;
+                    return core::ptr::null_mut();
+                }
+                x.xa_offset = offset as u8;
+                if offset == XA_CHUNK_SIZE {
+                    continue;
+                }
+            }
+
+            entry = (*x.xa_node).slots[x.xa_offset as usize];
+            if entry.is_null() && !(track_free(x.xa) && mark == 0) {
+                continue;
+            }
+            if is_sibling(entry) {
+                continue;
+            }
+            if !xa_is_node(entry) {
+                return entry;
+            }
+            x.xa_node = xa_to_node(entry);
+            xas_set_offset(x);
+        }
+
+        if x.xa_index > max {
+            x.xa_node = XAS_RESTART;
+            return core::ptr::null_mut();
+        }
+        set_bounds(x)
+    }
+}
+
+/// Find the next present entry in the range described by an xa_state.
+#[no_mangle]
+pub extern "C" fn xas_find_conflict(xas: *mut bindings::xa_state) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+
+        if xas_error(x) != 0 {
+            return core::ptr::null_mut();
+        }
+        if x.xa_node.is_null() {
+            return core::ptr::null_mut();
+        }
+
+        if xas_top(x.xa_node) {
+            let mut curr = xas_start(x);
+            if curr.is_null() {
+                return core::ptr::null_mut();
+            }
+            while xa_is_node(curr) {
+                let node = xa_to_node(curr);
+                curr = xas_descend(x, node);
+            }
+            if !curr.is_null() {
+                return curr;
+            }
+        }
+
+        if (*x.xa_node).shift > x.xa_shift {
+            return core::ptr::null_mut();
+        }
+
+        loop {
+            if (*x.xa_node).shift == x.xa_shift {
+                if (x.xa_offset & x.xa_sibs) == x.xa_sibs {
+                    break;
+                }
+            } else if x.xa_offset as u32 == XA_CHUNK_MASK {
+                x.xa_offset = (*x.xa_node).offset;
+                x.xa_node = (*x.xa_node).parent;
+                if x.xa_node.is_null() {
+                    break;
+                }
+                continue;
+            }
+
+            x.xa_offset = x.xa_offset.wrapping_add(1);
+            let mut curr = (*x.xa_node).slots[x.xa_offset as usize];
+            if is_sibling(curr) {
+                continue;
+            }
+            while xa_is_node(curr) {
+                x.xa_node = xa_to_node(curr);
+                x.xa_offset = 0;
+                curr = (*x.xa_node).slots[0];
+            }
+            if !curr.is_null() {
+                return curr;
+            }
+        }
+
+        x.xa_offset = x.xa_offset.wrapping_sub(x.xa_sibs);
+        core::ptr::null_mut()
     }
 }
 

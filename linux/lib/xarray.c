@@ -152,6 +152,7 @@ static void xas_set_offset(struct xa_state *xas)
 	xas->xa_offset = get_offset(xas->xa_index, xas->xa_node);
 }
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 /* move the index either forwards (find) or backwards (sibling slot) */
 static void xas_move_index(struct xa_state *xas, unsigned long offset)
 {
@@ -200,6 +201,7 @@ static void *xas_start(struct xa_state *xas)
 	xas->xa_node = NULL;
 	return entry;
 }
+#endif
 
 static __always_inline void *xas_descend(struct xa_state *xas,
 					struct xa_node *node)
@@ -1412,6 +1414,7 @@ EXPORT_SYMBOL_GPL(__xas_next);
  *
  * Return: The entry, if found, otherwise %NULL.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xas_find(struct xa_state *xas, unsigned long max)
 {
 	void *entry;
@@ -1461,6 +1464,7 @@ void *xas_find(struct xa_state *xas, unsigned long max)
 	return NULL;
 }
 EXPORT_SYMBOL_GPL(xas_find);
+#endif
 
 /**
  * xas_find_marked() - Find the next marked entry in the XArray.
@@ -1483,6 +1487,7 @@ EXPORT_SYMBOL_GPL(xas_find);
  *
  * Return: The entry, if found, otherwise %NULL.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xas_find_marked(struct xa_state *xas, unsigned long max, xa_mark_t mark)
 {
 	bool advance = true;
@@ -1563,6 +1568,7 @@ max:
 	return NULL;
 }
 EXPORT_SYMBOL_GPL(xas_find_marked);
+#endif
 
 /**
  * xas_find_conflict() - Find the next present entry in a range.
@@ -1573,6 +1579,7 @@ EXPORT_SYMBOL_GPL(xas_find_marked);
  * Context: Any context.  Expects xa_lock to be held.
  * Return: The next entry in the range covered by @xas or %NULL.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xas_find_conflict(struct xa_state *xas)
 {
 	void *curr;
@@ -1624,6 +1631,7 @@ void *xas_find_conflict(struct xa_state *xas)
 	return NULL;
 }
 EXPORT_SYMBOL_GPL(xas_find_conflict);
+#endif
 
 /**
  * xa_load() - Load an entry from an XArray.
