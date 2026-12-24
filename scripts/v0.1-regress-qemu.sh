@@ -44,6 +44,7 @@ check_log() {
         "# ferrix_memcat_p: pass:2 fail:0 skip:0 total:2"
         "# ferrix_check_signature: pass:2 fail:0 skip:0 total:2"
         "# ferrix_uuid: pass:2 fail:0 skip:0 total:2"
+        "# ferrix_win_minmax: pass:2 fail:0 skip:0 total:2"
         "FERRIX-ABI-TEST: PASS"
         "FERRIX-NET: udhcpc rc=0"
         "FERRIX-NET: ping 10.0.2.2 rc=0"

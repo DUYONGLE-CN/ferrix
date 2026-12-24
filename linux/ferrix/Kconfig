@@ -90,6 +90,15 @@ config FERRIX_RUST_RADIX_TREE
 
 	  Default is N.
 
+config FERRIX_RUST_WIN_MINMAX
+	bool "Rust implementation of lib/win_minmax.c"
+	help
+	  Use FERRIX's Rust implementation of the windowed min/max tracker
+	  (minmax_running_max/min) instead of lib/win_minmax.c. The exported
+	  symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_UUID
 	bool "Rust implementation of lib/uuid.c"
 	help

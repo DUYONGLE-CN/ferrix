@@ -39,8 +39,13 @@ lib-y := string.o vsprintf.o cmdline.o \
 	 flex_proportions.o ratelimit.o \
 	 is_single_threaded.o plist.o decompress.o kobject_uevent.o \
 	 earlycpio.o seq_buf.o \
-	 nmi_backtrace.o win_minmax.o \
+	 nmi_backtrace.o \
 	 buildid.o objpool.o iomem_copy.o sys_info.o
+# FERRIX: allow Rust replacement of win_minmax.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_WIN_MINMAX),y)
+lib-y += win_minmax.o
+endif
+
 # FERRIX: allow Rust replacement of uuid.o (modified 2026-12-24)
 ifneq ($(CONFIG_FERRIX_RUST_UUID),y)
 lib-y += uuid.o

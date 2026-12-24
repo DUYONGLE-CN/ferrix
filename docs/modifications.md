@@ -142,5 +142,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_UUID`（默认 N）并编译 `ferrix_uuid.o`、`uuid_exports.o` | R1-25：UUID/GUID Rust/C 二选一 |
 | 2026-12-24 | `linux/ferrix/ferrix_uuid.rs` | 新增 `lib/uuid.c` 的 Rust 实现（null/index 全局符号、随机 UUID/GUID 生成、格式校验与解析）与 KUnit `ferrix_uuid` | R1-25：UUID/GUID 辅助全量 Rust 化 |
 | 2026-12-24 | `linux/ferrix/uuid_exports.c` | 导出原 9 个 UUID/GUID 符号与对应 GPL 属性 | R1-25：保持 UUID/GUID 导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_WIN_MINMAX=y` 时不再把 `win_minmax.o` 加入 `lib-y` | R1-26：窗口 min/max 追踪器 Rust 化并跳过原 C 对象 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_WIN_MINMAX`（默认 N）并编译 `ferrix_win_minmax.o`、`win_minmax_exports.o` | R1-26：win_minmax Rust/C 二选一 |
+| 2026-12-24 | `linux/ferrix/ferrix_win_minmax.rs` | 新增 `lib/win_minmax.c` 的 Rust 实现（minmax 状态布局、running max/min 与 subwindow 更新）与 KUnit `ferrix_win_minmax` | R1-26：Nichols 窗口 min/max 算法 Rust 化 |
+| 2026-12-24 | `linux/ferrix/win_minmax_exports.c` | 导出 `minmax_running_max`/`minmax_running_min` | R1-26：保持导出 ABI |
 
 其余上游文件当前保持不变。
