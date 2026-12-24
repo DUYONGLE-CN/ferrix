@@ -77,6 +77,14 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_IDR
+	bool "Rust implementation of lib/idr.c"
+	help
+	  Use FERRIX's Rust implementation of the IDR/IDA allocators
+	  instead of lib/idr.c. The exported symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_BITMAP
 	bool "Rust implementation of lib/bitmap.c"
 	help

@@ -70,5 +70,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BITMAP`（默认 N）并编译 `ferrix_bitmap.o`、`bitmap_exports.o` | R1-06：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_bitmap.rs` | 新增 `lib/bitmap.c` 的 Rust 实现（比较/组合/移位/裁剪/权重/区间设置/零区查找/remap/onto/fold/分配与 u32-u64 数组转换）与 KUnit `ferrix_bitmap` | R1-06：通用位图操作 Rust 化 |
 | 2026-12-24 | `linux/ferrix/bitmap_exports.c` | 导出全部原 `lib/bitmap.c` 导出符号（含 64/32 位数组转换分支与 GPL devm 符号） | R1-06：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_IDR=y` 时跳过 C `idr.o` | R1-07：`lib/idr.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_IDR`（默认 N）并编译 `ferrix_idr.o`、`idr_exports.o` | R1-07：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_idr.rs` | 新增 `lib/idr.c` 的 Rust 实现（IDR 分配/查找/替换/遍历/循环分配，IDA 范围分配/查找/释放/销毁；通过 XArray/radix-tree 导出接口）与 KUnit `ferrix_idr` | R1-07：IDR/IDA 分配器 Rust 化 |
+| 2026-12-24 | `linux/ferrix/idr_exports.c` | 导出全部原 `lib/idr.c` 导出符号，并提供 xa 锁/初始化 C helper | R1-07：保持原导出 ABI 与 XArray 锁语义 |
 
 其余上游文件当前保持不变。
