@@ -113,5 +113,8 @@
 | 2026-12-24 | `linux/lib/xarray.c` | 阶段 2/4 增加 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住 `__xas_nomem`、`__xa_store`、`xa_store`、`__xa_cmpxchg`、`__xa_cmpxchg_raw`、`__xa_insert`、`__xa_alloc`、`__xa_alloc_cyclic`、`xas_sibling`、`xas_extract_present/marked`、`xa_find_after`、`xa_extract` 及导出 | R1-17：XArray 存储/分配/提取包装 API 迁移到 Rust |
 | 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加阶段 2 Rust 实现（`__xa_store`/`xa_store`/`__xa_cmpxchg`/`__xa_insert`/`__xa_alloc`/`__xa_alloc_cyclic`/`xa_find_after`/`xa_extract`、Rust 侧 `__xas_nomem` 重试与节点分配、xas_sibling/extract 逻辑）及新增 KUnit 用例 | R1-17：XArray 阶段 2 迁移 |
 | 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加 lock_type/unlock_type、node_alloc C helper 与阶段 2 导出符号 | R1-17：保持锁类型与节点缓存语义 |
+| 2026-12-24 | `linux/lib/xarray.c` | 阶段 3/4 增加 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住 `xas_load`、`xas_get_mark`、`xas_set_mark`、`xas_clear_mark`、`xas_init_marks`、`xas_pause`、`__xas_prev`、`__xas_next`、`xa_get_mark` 及导出 | R1-18：XArray 核心读取/标记/遍历辅助迁移到 Rust |
+| 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加阶段 3 Rust 实现（xas_start/descend/reload、node marks 操作、xas_load/marks/init/pause/prev/next、xa_get_mark）与新增 KUnit 用例 | R1-18：XArray 核心只读与标记路径 Rust 化 |
+| 2026-12-24 | `linux/ferrix/xarray_exports.c` | 导出阶段 3 的 9 个符号 | R1-18：保持导出 ABI |
 
 其余上游文件当前保持不变。

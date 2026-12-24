@@ -164,6 +164,438 @@ fn xas_sibling(xas: &bindings::xa_state) -> bool {
     (xas.xa_index & mask) > ((xas.xa_offset as usize).wrapping_shl(shift))
 }
 
+const XAS_BOUNDS: *mut bindings::xa_node = 1usize as *mut bindings::xa_node;
+const XA_RETRY_PTR: *mut c_void = XA_RETRY_ENTRY as *mut c_void;
+const XA_CHUNK_MASK: u32 = XA_CHUNK_SIZE - 1;
+
+#[inline]
+fn xa_is_node(entry: *const c_void) -> bool {
+    is_internal(entry) && (entry as usize) > 4096
+}
+
+#[inline]
+unsafe fn xa_to_node(entry: *const c_void) -> *mut bindings::xa_node {
+    ((entry as usize).wrapping_sub(2)) as *mut bindings::xa_node
+}
+
+#[inline]
+fn xa_to_sibling(entry: *const c_void) -> usize {
+    (entry as usize) >> 2
+}
+
+#[inline]
+fn xa_marked(xa: *const bindings::xarray, mark: bindings::xa_mark_t) -> bool {
+    let bit = 1u32 << (24 + mark);
+    (unsafe { (*xa).xa_flags } & bit) != 0
+}
+
+#[inline]
+fn xa_mark_set(xa: *mut bindings::xarray, mark: bindings::xa_mark_t) {
+    unsafe {
+        let bit = 1u32 << (24 + mark);
+        if ((*xa).xa_flags & bit) == 0 {
+            (*xa).xa_flags |= bit;
+        }
+    }
+}
+
+#[inline]
+fn xa_mark_clear(xa: *mut bindings::xarray, mark: bindings::xa_mark_t) {
+    unsafe {
+        let bit = 1u32 << (24 + mark);
+        if ((*xa).xa_flags & bit) != 0 {
+            (*xa).xa_flags &= !bit;
+        }
+    }
+}
+
+#[inline]
+unsafe fn xa_head(xa: *mut bindings::xarray) -> *mut c_void {
+    unsafe { core::ptr::read_volatile(core::ptr::addr_of!((*xa).xa_head)) }
+}
+
+#[inline]
+unsafe fn node_marks_ptr(node: *mut bindings::xa_node, mark: bindings::xa_mark_t) -> *mut c_ulong {
+    unsafe { (*node).__bindgen_anon_2.marks[mark as usize].as_mut_ptr() }
+}
+
+#[inline]
+unsafe fn node_get_mark(
+    node: *mut bindings::xa_node,
+    offset: u32,
+    mark: bindings::xa_mark_t,
+) -> bool {
+    unsafe {
+        let p = node_marks_ptr(node, mark);
+        ((*p.add((offset / 64) as usize)) >> (offset % 64)) & 1 != 0
+    }
+}
+
+#[inline]
+unsafe fn node_set_mark(
+    node: *mut bindings::xa_node,
+    offset: u32,
+    mark: bindings::xa_mark_t,
+) -> bool {
+    unsafe {
+        let p = node_marks_ptr(node, mark).add((offset / 64) as usize);
+        let bit = 1usize << (offset % 64);
+        let old = ((*p) & bit) != 0;
+        *p |= bit;
+        old
+    }
+}
+
+#[inline]
+unsafe fn node_clear_mark(
+    node: *mut bindings::xa_node,
+    offset: u32,
+    mark: bindings::xa_mark_t,
+) -> bool {
+    unsafe {
+        let p = node_marks_ptr(node, mark).add((offset / 64) as usize);
+        let bit = 1usize << (offset % 64);
+        let old = ((*p) & bit) != 0;
+        *p &= !bit;
+        old
+    }
+}
+
+#[inline]
+unsafe fn node_any_mark(node: *mut bindings::xa_node, mark: bindings::xa_mark_t) -> bool {
+    unsafe {
+        let p = node_marks_ptr(node, mark);
+        *p != 0
+    }
+}
+
+#[inline]
+fn xas_valid(xas: &bindings::xa_state) -> bool {
+    !xas_invalid(xas)
+}
+
+#[inline]
+fn xas_not_node(node: *mut bindings::xa_node) -> bool {
+    ((node as usize) & 3) != 0 || node.is_null()
+}
+
+#[inline]
+fn xas_frozen(node: *mut bindings::xa_node) -> bool {
+    ((node as usize) & 2) != 0
+}
+
+#[inline]
+fn set_bounds(xas: &mut bindings::xa_state) -> *mut c_void {
+    xas.xa_node = XAS_BOUNDS;
+    core::ptr::null_mut()
+}
+
+#[inline]
+fn get_offset(index: c_ulong, node: *mut bindings::xa_node) -> u32 {
+    ((index >> (unsafe { (*node).shift } as u32)) & XA_CHUNK_MASK as c_ulong) as u32
+}
+
+#[inline]
+fn xas_set_offset(xas: &mut bindings::xa_state) {
+    xas.xa_offset = get_offset(xas.xa_index, xas.xa_node) as u8;
+}
+
+unsafe fn xas_reload(xas: &mut bindings::xa_state) -> *mut c_void {
+    unsafe {
+        let node = xas.xa_node;
+        if node.is_null() {
+            return xa_head(xas.xa);
+        }
+        let mut offset = ((xas.xa_index >> ((*node).shift as u32)) & XA_CHUNK_MASK as c_ulong) as u32;
+        let mut entry = (*node).slots[offset as usize];
+        if is_sibling(entry) {
+            offset = xa_to_sibling(entry) as u32;
+            entry = (*node).slots[offset as usize];
+        }
+        entry
+    }
+}
+
+unsafe fn xas_descend(xas: &mut bindings::xa_state, node: *mut bindings::xa_node) -> *mut c_void {
+    unsafe {
+        let mut offset = get_offset(xas.xa_index, node);
+        let mut entry = (*node).slots[offset as usize];
+        xas.xa_node = node;
+        while is_sibling(entry) {
+            offset = xa_to_sibling(entry) as u32;
+            entry = (*node).slots[offset as usize];
+            if (*node).shift != 0 && xa_is_node(entry) {
+                entry = XA_RETRY_PTR;
+            }
+        }
+        xas.xa_offset = offset as u8;
+        entry
+    }
+}
+
+unsafe fn xas_start(xas: &mut bindings::xa_state) -> *mut c_void {
+    unsafe {
+        if xas_valid(xas) {
+            return xas_reload(xas);
+        }
+        if xas_error(xas) != 0 {
+            return core::ptr::null_mut();
+        }
+
+        let entry = xa_head(xas.xa);
+        if !xa_is_node(entry) {
+            if xas.xa_index != 0 {
+                return set_bounds(xas);
+            }
+        } else {
+            let node = xa_to_node(entry);
+            if (xas.xa_index >> ((*node).shift as u32)) > XA_CHUNK_MASK as c_ulong {
+                return set_bounds(xas);
+            }
+        }
+
+        xas.xa_node = core::ptr::null_mut();
+        entry
+    }
+}
+
+/// Load an entry using an xa_state cursor (advanced API).
+#[no_mangle]
+pub extern "C" fn xas_load(xas: *mut bindings::xa_state) -> *mut c_void {
+    unsafe {
+        let mut entry = xas_start(&mut *xas);
+        while xa_is_node(entry) {
+            let node = xa_to_node(entry);
+            if (*xas).xa_shift > (*node).shift {
+                break;
+            }
+            entry = xas_descend(&mut *xas, node);
+            if (*node).shift == 0 {
+                break;
+            }
+        }
+        entry
+    }
+}
+
+/// Return the state of a mark on the current xa_state position.
+#[no_mangle]
+pub extern "C" fn xas_get_mark(
+    xas: *const bindings::xa_state,
+    mark: bindings::xa_mark_t,
+) -> bool {
+    unsafe {
+        let x = &*xas;
+        if xas_invalid(x) {
+            return false;
+        }
+        if x.xa_node.is_null() {
+            return xa_marked(x.xa, mark);
+        }
+        node_get_mark(x.xa_node, x.xa_offset as u32, mark)
+    }
+}
+
+/// Set a mark on the current entry and propagate it to parents.
+#[no_mangle]
+pub extern "C" fn xas_set_mark(
+    xas: *const bindings::xa_state,
+    mark: bindings::xa_mark_t,
+) {
+    unsafe {
+        let x = &*xas;
+        if xas_invalid(x) {
+            return;
+        }
+        let mut node = x.xa_node;
+        let mut offset = x.xa_offset as u32;
+        while !node.is_null() {
+            if node_set_mark(node, offset, mark) {
+                return;
+            }
+            offset = (*node).offset as u32;
+            node = (*node).parent;
+        }
+        if !xa_marked(x.xa, mark) {
+            xa_mark_set(x.xa, mark);
+        }
+    }
+}
+
+/// Clear a mark on the current entry and propagate clearing to parents.
+#[no_mangle]
+pub extern "C" fn xas_clear_mark(
+    xas: *const bindings::xa_state,
+    mark: bindings::xa_mark_t,
+) {
+    unsafe {
+        let x = &*xas;
+        if xas_invalid(x) {
+            return;
+        }
+        let mut node = x.xa_node;
+        let mut offset = x.xa_offset as u32;
+        while !node.is_null() {
+            if !node_clear_mark(node, offset, mark) {
+                return;
+            }
+            if node_any_mark(node, mark) {
+                return;
+            }
+            offset = (*node).offset as u32;
+            node = (*node).parent;
+        }
+        if xa_marked(x.xa, mark) {
+            xa_mark_clear(x.xa, mark);
+        }
+    }
+}
+
+/// Initialise all marks at the current xa_state position.
+#[no_mangle]
+pub extern "C" fn xas_init_marks(xas: *const bindings::xa_state) {
+    unsafe {
+        let mark_max = bindings::XA_MAX_MARKS - 1;
+        for mark in 0..=mark_max {
+            if track_free((*xas).xa) && mark == 0 {
+                xas_set_mark(xas, mark);
+            } else {
+                xas_clear_mark(xas, mark);
+            }
+        }
+    }
+}
+
+/// Query whether a mark is set at an index.
+#[no_mangle]
+pub extern "C" fn xa_get_mark(
+    xa: *mut bindings::xarray,
+    index: c_ulong,
+    mark: bindings::xa_mark_t,
+) -> bool {
+    unsafe {
+        let mut xas = xas_init(xa, index);
+        let mut found = false;
+
+        rust_helper_ferrix_xarray_rcu_read_lock();
+        let mut entry = xas_start(&mut xas);
+        while xas_get_mark(&xas as *const bindings::xa_state, mark) {
+            if !xa_is_node(entry) {
+                found = true;
+                break;
+            }
+            entry = xas_descend(&mut xas, xa_to_node(entry));
+        }
+        rust_helper_ferrix_xarray_rcu_read_unlock();
+        found
+    }
+}
+
+/// Pause a forward walk before dropping the lock.
+#[no_mangle]
+pub extern "C" fn xas_pause(xas: *mut bindings::xa_state) {
+    unsafe {
+        let x = &mut *xas;
+        if xas_invalid(x) {
+            return;
+        }
+        let node = x.xa_node;
+        x.xa_node = XAS_RESTART;
+        if !node.is_null() {
+            let mut offset = x.xa_offset as usize;
+            loop {
+                offset += 1;
+                if offset >= XA_CHUNK_SIZE as usize {
+                    break;
+                }
+                let entry = (*node).slots[offset];
+                if !is_sibling(entry) {
+                    break;
+                }
+            }
+            let shift = (*node).shift as u32;
+            x.xa_index &= usize::MAX.wrapping_shl(shift);
+            let delta = (offset.wrapping_sub(x.xa_offset as usize)).wrapping_shl(shift);
+            x.xa_index = x.xa_index.wrapping_add(delta);
+            if x.xa_index == 0 {
+                x.xa_node = XAS_BOUNDS;
+            }
+        } else {
+            x.xa_index = x.xa_index.wrapping_add(1);
+        }
+    }
+}
+
+/// Find the previous entry in the XArray.
+#[no_mangle]
+pub extern "C" fn __xas_prev(xas: *mut bindings::xa_state) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+        if !xas_frozen(x.xa_node) {
+            x.xa_index = x.xa_index.wrapping_sub(1);
+        }
+        if x.xa_node.is_null() {
+            return set_bounds(x);
+        }
+        if xas_not_node(x.xa_node) {
+            return xas_load(xas);
+        }
+        if x.xa_offset as u32 != get_offset(x.xa_index, x.xa_node) {
+            x.xa_offset = x.xa_offset.wrapping_sub(1);
+        }
+        while x.xa_offset == 255 {
+            x.xa_offset = (*x.xa_node).offset.wrapping_sub(1);
+            x.xa_node = (*x.xa_node).parent;
+            if x.xa_node.is_null() {
+                return set_bounds(x);
+            }
+        }
+        loop {
+            let entry = (*x.xa_node).slots[x.xa_offset as usize];
+            if !xa_is_node(entry) {
+                return entry;
+            }
+            x.xa_node = xa_to_node(entry);
+            xas_set_offset(x);
+        }
+    }
+}
+
+/// Find the next entry in the XArray.
+#[no_mangle]
+pub extern "C" fn __xas_next(xas: *mut bindings::xa_state) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+        if !xas_frozen(x.xa_node) {
+            x.xa_index = x.xa_index.wrapping_add(1);
+        }
+        if x.xa_node.is_null() {
+            return set_bounds(x);
+        }
+        if xas_not_node(x.xa_node) {
+            return xas_load(xas);
+        }
+        if x.xa_offset as u32 != get_offset(x.xa_index, x.xa_node) {
+            x.xa_offset = x.xa_offset.wrapping_add(1);
+        }
+        while x.xa_offset as u32 == XA_CHUNK_SIZE {
+            x.xa_offset = (*x.xa_node).offset.wrapping_add(1);
+            x.xa_node = (*x.xa_node).parent;
+            if x.xa_node.is_null() {
+                return set_bounds(x);
+            }
+        }
+        loop {
+            let entry = (*x.xa_node).slots[x.xa_offset as usize];
+            if !xa_is_node(entry) {
+                return entry;
+            }
+            x.xa_node = xa_to_node(entry);
+            xas_set_offset(x);
+        }
+    }
+}
+
 unsafe fn __xas_nomem(xas: &mut bindings::xa_state, mut gfp: bindings::gfp_t) -> bool {
     unsafe {
         if xas_error(xas) != -(bindings::ENOMEM as c_int) {
@@ -886,6 +1318,39 @@ mod tests {
             let n = xa_extract(&mut xa, marked.as_mut_ptr(), 0, 10, 8, 1);
             assert_eq!(n, 1);
             assert_eq!(marked[0], p0);
+            bindings::xa_destroy(&mut xa);
+        }
+    }
+
+    #[test]
+    fn xarray_xas_load_marks_pause() {
+        unsafe {
+            let mut xa: bindings::xarray = core::mem::zeroed();
+            init_xa(&mut xa);
+
+            let p5 = 0xe000usize as *mut c_void;
+            assert!(bindings::xa_store(&mut xa, 5, p5, bindings::GFP_KERNEL).is_null());
+
+            let mut xas = xas_init(&mut xa, 5);
+            assert_eq!(xas_load(&mut xas), p5);
+            assert_eq!(xas_load(&mut xas), p5);
+            assert!(!xas_get_mark(&xas, 0));
+
+            xas_set_mark(&xas as *const bindings::xa_state, 0);
+            assert!(xas_get_mark(&xas, 0));
+            assert!(xa_get_mark(&mut xa, 5, 0));
+            assert!(!xa_get_mark(&mut xa, 6, 0));
+
+            xas_clear_mark(&xas as *const bindings::xa_state, 0);
+            assert!(!xas_get_mark(&xas, 0));
+            assert!(!xa_get_mark(&mut xa, 5, 0));
+
+            xas_set_mark(&xas as *const bindings::xa_state, 0);
+            xas_init_marks(&xas as *const bindings::xa_state);
+            assert!(!xas_get_mark(&xas, 0));
+
+            xas_pause(&mut xas);
+            assert_eq!(xas.xa_node, XAS_RESTART);
             bindings::xa_destroy(&mut xa);
         }
     }

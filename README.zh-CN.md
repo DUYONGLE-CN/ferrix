@@ -29,7 +29,7 @@ English version: [`README.md`](README.md)
 - `lib/bcd.c`、`lib/memweight.c`、`lib/ctype.c`、`lib/rbtree.c`、`lib/sort.c`、
   `lib/list_sort.c`、`lib/string_helpers.c`、`lib/bitmap.c`、`lib/bitmap-str.c`、`lib/hexdump.c`、`lib/dec_and_lock.c`、`lib/bitrev.c`、`lib/argv_split.c`、`lib/bsearch.c`、`lib/hweight.c`、`lib/idr.c` 与 `lib/find_bit.c` 的 Rust 替换实现，通过 Kconfig 选择、带 KUnit 测试
   （默认仍为 C；`lib/bitrev.c`/`lib/hweight.c` 仅在对应通用配置下生效）。
-  另已开始 `lib/xarray.c` 的分阶段 Rust 化，当前阶段 2/4 累计迁移 19/41 个导出符号（load/find/erase/marks/order/delete-node、store/cmpxchg/insert/alloc/alloc_cyclic/find_after/extract）。
+  另已开始 `lib/xarray.c` 的分阶段 Rust 化，当前阶段 3/4 累计迁移 28/41 个导出符号（公共 load/find/erase/marks/order/delete-node/store/alloc/extract + 核心 `xas_load`/marks/pause/prev/next/`xa_get_mark`）。
 - 最小 `rust/kernel` virtio 抽象与 `virtio-rng` 探针驱动。
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
 - 通过 blk-mq 注册为 `/dev/vda` 的 Rust `virtio-blk` 驱动，支持同步读写；其上的

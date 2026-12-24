@@ -234,6 +234,7 @@ static __always_inline void *xas_descend(struct xa_state *xas,
  * Context: Any context.  The caller should hold the xa_lock or the RCU lock.
  * Return: Usually an entry in the XArray, but see description for exceptions.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xas_load(struct xa_state *xas)
 {
 	void *entry = xas_start(xas);
@@ -250,6 +251,7 @@ void *xas_load(struct xa_state *xas)
 	return entry;
 }
 EXPORT_SYMBOL_GPL(xas_load);
+#endif
 
 #define XA_RCU_FREE	((struct xarray *)1)
 
@@ -865,6 +867,7 @@ EXPORT_SYMBOL_GPL(xas_store);
  * Return: true if the mark is set, false if the mark is clear or @xas
  * is in an error state.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 bool xas_get_mark(const struct xa_state *xas, xa_mark_t mark)
 {
 	if (xas_invalid(xas))
@@ -874,6 +877,7 @@ bool xas_get_mark(const struct xa_state *xas, xa_mark_t mark)
 	return node_get_mark(xas->xa_node, xas->xa_offset, mark);
 }
 EXPORT_SYMBOL_GPL(xas_get_mark);
+#endif
 
 /**
  * xas_set_mark() - Sets the mark on this entry and its parents.
@@ -884,6 +888,7 @@ EXPORT_SYMBOL_GPL(xas_get_mark);
  * on all the ancestor entries.  Does nothing if @xas has not been walked to
  * an entry, or is in an error state.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xas_set_mark(const struct xa_state *xas, xa_mark_t mark)
 {
 	struct xa_node *node = xas->xa_node;
@@ -903,6 +908,7 @@ void xas_set_mark(const struct xa_state *xas, xa_mark_t mark)
 		xa_mark_set(xas->xa, mark);
 }
 EXPORT_SYMBOL_GPL(xas_set_mark);
+#endif
 
 /**
  * xas_clear_mark() - Clears the mark on this entry and its parents.
@@ -913,6 +919,7 @@ EXPORT_SYMBOL_GPL(xas_set_mark);
  * attempting to clear it on all the ancestor entries.  Does nothing if
  * @xas has not been walked to an entry, or is in an error state.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xas_clear_mark(const struct xa_state *xas, xa_mark_t mark)
 {
 	struct xa_node *node = xas->xa_node;
@@ -935,6 +942,7 @@ void xas_clear_mark(const struct xa_state *xas, xa_mark_t mark)
 		xa_mark_clear(xas->xa, mark);
 }
 EXPORT_SYMBOL_GPL(xas_clear_mark);
+#endif
 
 /**
  * xas_init_marks() - Initialise all marks for the entry
@@ -947,6 +955,7 @@ EXPORT_SYMBOL_GPL(xas_clear_mark);
  * This implementation is not as efficient as it could be; we may walk
  * up the tree multiple times.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xas_init_marks(const struct xa_state *xas)
 {
 	xa_mark_t mark = 0;
@@ -962,6 +971,7 @@ void xas_init_marks(const struct xa_state *xas)
 	}
 }
 EXPORT_SYMBOL_GPL(xas_init_marks);
+#endif
 
 #ifdef CONFIG_XARRAY_MULTI
 static unsigned int node_get_marks(struct xa_node *node, unsigned int offset)
@@ -1278,6 +1288,7 @@ EXPORT_SYMBOL_GPL(xas_try_split);
  * Note that xas_pause() only works for forward iteration.  If a user needs
  * to pause a reverse iteration, we will need a xas_pause_rev().
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xas_pause(struct xa_state *xas)
 {
 	struct xa_node *node = xas->xa_node;
@@ -1301,6 +1312,7 @@ void xas_pause(struct xa_state *xas)
 	}
 }
 EXPORT_SYMBOL_GPL(xas_pause);
+#endif
 
 /*
  * __xas_prev() - Find the previous entry in the XArray.
@@ -1309,6 +1321,7 @@ EXPORT_SYMBOL_GPL(xas_pause);
  * Helper function for xas_prev() which handles all the complex cases
  * out of line.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *__xas_prev(struct xa_state *xas)
 {
 	void *entry;
@@ -1340,6 +1353,7 @@ void *__xas_prev(struct xa_state *xas)
 	}
 }
 EXPORT_SYMBOL_GPL(__xas_prev);
+#endif
 
 /*
  * __xas_next() - Find the next entry in the XArray.
@@ -1348,6 +1362,7 @@ EXPORT_SYMBOL_GPL(__xas_prev);
  * Helper function for xas_next() which handles all the complex cases
  * out of line.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *__xas_next(struct xa_state *xas)
 {
 	void *entry;
@@ -1379,6 +1394,7 @@ void *__xas_next(struct xa_state *xas)
 	}
 }
 EXPORT_SYMBOL_GPL(__xas_next);
+#endif
 
 /**
  * xas_find() - Find the next present entry in the XArray.
@@ -2151,6 +2167,7 @@ EXPORT_SYMBOL(__xa_clear_mark);
  * Context: Any context.  Takes and releases the RCU lock.
  * Return: True if the entry at @index has this mark set, false if it doesn't.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 bool xa_get_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 {
 	XA_STATE(xas, xa, index);
@@ -2170,6 +2187,7 @@ bool xa_get_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 	return true;
 }
 EXPORT_SYMBOL(xa_get_mark);
+#endif
 
 /**
  * xa_set_mark() - Set this mark on this entry.

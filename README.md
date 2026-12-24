@@ -33,9 +33,9 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   `lib/idr.c`, and `lib/find_bit.c`, selectable via Kconfig (the default remains
   C; `lib/bitrev.c`/`lib/hweight.c` apply with their generic configs) and
   covered by KUnit tests.
-  `lib/xarray.c` is being migrated in stages; stage 2/4 currently covers 19/41
-  exported symbols (load/find/erase/marks/order/delete-node,
-  store/cmpxchg/insert/alloc/alloc_cyclic/find_after/extract).
+  `lib/xarray.c` is being migrated in stages; stage 3/4 currently covers 28/41
+  exported symbols (public load/find/erase/marks/order/delete-node/store/alloc/
+  extract plus core xas_load/marks/pause/prev/next/xa_get_mark).
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
 - Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous
