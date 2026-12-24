@@ -60,6 +60,15 @@ config FERRIX_RUST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_LIST_SORT
+	bool "Rust implementation of lib/list_sort.c"
+	help
+	  Use FERRIX's Rust implementation of list_sort() instead of
+	  lib/list_sort.c. The stable merge-sort behavior and ABI are
+	  preserved.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_VIRTIO_NET
 	bool "FERRIX Rust virtio-net driver"
 	depends on VIRTIO

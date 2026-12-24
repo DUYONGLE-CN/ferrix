@@ -65,9 +65,13 @@ endif
 ifneq ($(CONFIG_FERRIX_RUST_SORT),y)
 obj-y += sort.o
 endif
+# FERRIX: allow Rust replacement of list_sort.o
+ifneq ($(CONFIG_FERRIX_RUST_LIST_SORT),y)
+obj-y += list_sort.o
+endif
 obj-y += parser.o debug_locks.o random32.o \
 	 bust_spinlocks.o kasprintf.o bitmap.o scatterlist.o \
-	 list_sort.o uuid.o iov_iter.o clz_ctz.o \
+	 uuid.o iov_iter.o clz_ctz.o \
 	 bsearch.o find_bit.o llist.o lwq.o kfifo.o \
 	 percpu-refcount.o rhashtable.o base64.o \
 	 once.o refcount.o rcuref.o usercopy.o errseq.o bucket_locks.o \
