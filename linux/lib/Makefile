@@ -33,7 +33,7 @@ KASAN_SANITIZE_string.o := n
 CFLAGS_string.o += -fno-stack-protector
 endif
 
-lib-y := ctype.o string.o vsprintf.o cmdline.o \
+lib-y := string.o vsprintf.o cmdline.o \
 	 radix-tree.o timerqueue.o xarray.o \
 	 maple_tree.o idr.o extable.o irq_regs.o argv_split.o \
 	 flex_proportions.o ratelimit.o \
@@ -42,7 +42,10 @@ lib-y := ctype.o string.o vsprintf.o cmdline.o \
 	 nmi_backtrace.o win_minmax.o memcat_p.o \
 	 buildid.o objpool.o iomem_copy.o sys_info.o
 
-# FERRIX: allow Rust replacement of rbtree.o
+# FERRIX: allow Rust replacement of ctype.o
+ifneq ($(CONFIG_FERRIX_RUST_CTYPE),y)
+lib-y += ctype.o
+endif
 ifneq ($(CONFIG_FERRIX_RUST_RBTREE),y)
 lib-y += rbtree.o
 endif

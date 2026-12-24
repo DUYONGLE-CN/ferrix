@@ -4,6 +4,7 @@ obj-$(CONFIG_FERRIX_HELLO) += ferrix_hello.o
 obj-$(CONFIG_FERRIX_DEV) += ferrix_dev.o
 obj-$(CONFIG_FERRIX_RUST_BCD) += ferrix_bcd.o bcd_exports.o
 obj-$(CONFIG_FERRIX_RUST_MEMWEIGHT) += ferrix_memweight.o memweight_exports.o
+obj-$(CONFIG_FERRIX_RUST_CTYPE) += ferrix_ctype.o ctype_exports.o
 obj-$(CONFIG_FERRIX_RUST_RBTREE) += ferrix_rbtree.o rbtree_exports.o
 obj-$(CONFIG_FERRIX_RUST_SORT) += ferrix_sort.o sort_exports.o
 obj-$(CONFIG_FERRIX_RUST_LIST_SORT) += ferrix_list_sort.o list_sort_exports.o

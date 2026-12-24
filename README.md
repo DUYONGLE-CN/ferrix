@@ -26,9 +26,9 @@ The following was tested on QEMU `x86_64` and `aarch64`:
 - `CONFIG_RUST=y` builds and runs upstream Rust samples.
 - `ferrix_hello`: minimal Rust module.
 - `ferrix_dev`: a small misc character device (`/dev/ferrix`) with read/write and ioctls.
-- Rust replacements for `lib/bcd.c`, `lib/memweight.c`, `lib/rbtree.c`,
-  `lib/sort.c`, and `lib/list_sort.c`, selectable via Kconfig (the default
-  remains C) and covered by KUnit tests.
+- Rust replacements for `lib/bcd.c`, `lib/memweight.c`, `lib/ctype.c`,
+  `lib/rbtree.c`, `lib/sort.c`, and `lib/list_sort.c`, selectable via Kconfig
+  (the default remains C) and covered by KUnit tests.
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
 - Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous

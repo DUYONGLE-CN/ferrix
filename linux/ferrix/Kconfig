@@ -42,6 +42,14 @@ config FERRIX_RUST_MEMWEIGHT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_CTYPE
+	bool "Rust implementation of lib/ctype.c"
+	help
+	  Use FERRIX's Rust implementation of the exported _ctype[]
+	  classification table instead of lib/ctype.c.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_RBTREE
 	bool "Rust implementation of lib/rbtree.c"
 	help

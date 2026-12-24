@@ -25,6 +25,7 @@ check_log() {
     local patterns=(
         "# ferrix_bcd: pass:2 fail:0 skip:0 total:2"
         "# ferrix_memweight: pass:2 fail:0 skip:0 total:2"
+        "# ferrix_ctype: pass:2 fail:0 skip:0 total:2"
         "# ferrix_rbtree: pass:3 fail:0 skip:0 total:3"
         "# ferrix_sort: pass:3 fail:0 skip:0 total:3"
         "# ferrix_list_sort: pass:3 fail:0 skip:0 total:3"

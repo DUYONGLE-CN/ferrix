@@ -13,6 +13,7 @@
 | --- | --- | --- | --- |
 | `FERRIX_RUST_BCD` | `lib/bcd.c` | 已替换（默认 C） | KUnit `ferrix_bcd` 2/2，双架构 |
 | `FERRIX_RUST_MEMWEIGHT` | `lib/memweight.c` | 已替换（默认 C） | KUnit `ferrix_memweight` 2/2，双架构 |
+| `FERRIX_RUST_CTYPE` | `lib/ctype.c` | 已替换（默认 C） | KUnit `ferrix_ctype` 2/2（ASCII/高位字节全部 256 项分类校验），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_RBTREE` | `lib/rbtree.c` | 已替换（默认 C） | KUnit `ferrix_rbtree` 3/3（随机 512 节点插入/删除不变量、遍历、`rb_replace_node*`、`rb_erase_linked`），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_SORT` | `lib/sort.c` | 已替换（默认 C） | KUnit `ferrix_sort` 3/3（1/2/4 字节元素、默认与自定义 swap、`sort_r` priv、`sort*_nonatomic`），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_LIST_SORT` | `lib/list_sort.c` | 已替换（默认 C） | KUnit `ferrix_list_sort` 3/3（稳定排序/重复键保序、空/单节点、512 节点随机压力、环状/prev 链完整性），双架构；全量 QEMU 回归通过 |
@@ -21,7 +22,7 @@
 
 ## R1 后续候选（按此顺序）
 
-1. `lib/ctype.c` / `lib/string_helpers.c`
+1. `lib/string_helpers.c`（字符串格式化/转义/解析）
 2. `lib/bitmap.c`、`lib/idr.c`、`lib/xarray.c` 等容器
 
 ## R2 及以后候选

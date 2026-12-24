@@ -58,5 +58,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_LIST_SORT`（默认 N）并编译 `ferrix_list_sort.o`、`list_sort_exports.o` | R1-03：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_list_sort.rs` | 新增稳定链表归并排序 Rust 实现与 KUnit `ferrix_list_sort` | R1-03：链表排序 Rust 化 |
 | 2026-12-24 | `linux/ferrix/list_sort_exports.c` | 导出 `list_sort` 符号 | R1-03：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_CTYPE=y` 时跳过 C `ctype.o` | R1-04：`lib/ctype.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_CTYPE`（默认 N）并编译 `ferrix_ctype.o`、`ctype_exports.o` | R1-04：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_ctype.rs` | 新增 `_ctype[]` Rust 常量表与 KUnit `ferrix_ctype` | R1-04：字符分类表 Rust 化 |
+| 2026-12-24 | `linux/ferrix/ctype_exports.c` | 导出 `_ctype` 符号 | R1-04：保持原导出 ABI |
 
 其余上游文件当前保持不变。
