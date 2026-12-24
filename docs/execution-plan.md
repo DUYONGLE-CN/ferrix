@@ -12,7 +12,7 @@
 - 阶段 0–2：GPL-2.0-only、Linux 7.4 完整上游树、双架构基线启动、CONFIG_RUST 接入、Rust 代码约定与骨架。
 - 阶段 3 已开始：`ferrix_dev` 字符设备、`lib/bcd.c` 与 `lib/memweight.c` 的 Rust 二选一替换、KUnit 双架构通过。
 - 所有产物在 `build/`，日志在 `build/logs/`，规则见 `docs/rust-conventions.md`。
-- **v0.1 进展**：V01-01 已完成（Alpine 3.25.1 最小 rootfs + init，双架构 QEMU 冒烟通过）；V01-02 已完成 x86_64 内嵌 rootfs 内核 + UEFI ESP/VMDK（OVMF 实测启动）与 aarch64 QEMU 启动脚本；V01-03 已完成 virtio 驱动注册/设备包装、单队列创建/删除与基本 virtqueue 操作，并双架构 QEMU probe（queue size=8）验证；V01-04 已完成最小 Rust virtio-console 输入/输出链路（双架构 chardev 收发问候与宿主输入）；V01-05 已完成 Rust virtio-blk 原始读链路，并进一步接入 blk-mq 注册 `/dev/vda`，双架构 QEMU 验证 ext4 读写挂载/写入以及 initramfs `switch_root` 到外部 ext4 根；V01-06 已完成 Rust virtio-net 最小 ARP 发送链路与 Ethernet netdev 注册/`eth0` 静态 IPv4 ping（KVec RX + virtqueue 中断回调 + RX/TX NAPI 与 GRO，TX 异步 cookie 回收），DHCP、SSH、TX 背压与 offload 待补；hvc/tty 与 control queue/多端口、virtio-blk 异步 completion/多 tag 待补。详见 `docs/v0.1.md`。
+- **v0.1 进展**：V01-01 已完成（Alpine 3.25.1 最小 rootfs + init，双架构 QEMU 冒烟通过）；V01-02 已完成 x86_64 内嵌 rootfs 内核 + UEFI ESP/VMDK（OVMF 实测启动）与 aarch64 QEMU 启动脚本；V01-03 已完成 virtio 驱动注册/设备包装、单队列创建/删除与基本 virtqueue 操作，并双架构 QEMU probe（queue size=8）验证；V01-04 已完成最小 Rust virtio-console 输入/输出链路（双架构 chardev 收发问候与宿主输入）；V01-05 已完成 Rust virtio-blk 原始读链路，并进一步接入 blk-mq 注册 `/dev/vda`，双架构 QEMU 验证 ext4 读写挂载/写入以及 initramfs `switch_root` 到外部 ext4 根；V01-06 已完成 Rust virtio-net 最小 ARP 发送链路与 Ethernet netdev 注册/`eth0` 静态 IPv4 ping（KVec RX + virtqueue 中断回调 + RX/TX NAPI 与 GRO，TX 异步 cookie 回收），并双架构验证 DHCP（udhcpc）与 root 公钥 SSH 登录；TX 背压、多队列、offload、多 net_device 待补；hvc/tty 与 control queue/多端口、virtio-blk 异步 completion/多 tag 待补。详见 `docs/v0.1.md`。
 
 ## 工作流（每个任务 Definition of Done）
 

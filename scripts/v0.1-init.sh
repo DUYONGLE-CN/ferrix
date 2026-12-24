@@ -50,12 +50,45 @@ fi
 if /bin/busybox grep -q 'ferrix.net.test=1' /proc/cmdline 2>/dev/null; then
     log_msg "FERRIX-NET: configuring eth0"
     /bin/busybox ip link set eth0 up 2>/dev/null || /bin/busybox ifconfig eth0 up 2>/dev/null || true
-    /bin/busybox ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || /bin/busybox ifconfig eth0 10.0.2.15 netmask 255.255.255.0 2>/dev/null || true
-    /bin/busybox ip route add default via 10.0.2.2 2>/dev/null || /bin/busybox route add default gw 10.0.2.2 2>/dev/null || true
-    log_msg "FERRIX-NET: eth0 address 10.0.2.15/24, ping 10.0.2.2"
+    if /bin/busybox grep -q 'ferrix.net.dhcp=1' /proc/cmdline 2>/dev/null; then
+        log_msg "FERRIX-NET: running udhcpc on eth0"
+        /sbin/udhcpc -i eth0 -n -q -t 5 -T 2 -s /usr/share/udhcpc/default.script
+        DHCP_RC=$?
+        log_msg "FERRIX-NET: udhcpc rc=$DHCP_RC"
+        /bin/busybox ip -4 addr show dev eth0 2>/dev/null | /bin/busybox grep 'inet ' | while read -r line; do
+            log_msg "FERRIX-NET: eth0 $line"
+        done
+    else
+        /bin/busybox ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || /bin/busybox ifconfig eth0 10.0.2.15 netmask 255.255.255.0 2>/dev/null || true
+        /bin/busybox ip route add default via 10.0.2.2 2>/dev/null || /bin/busybox route add default gw 10.0.2.2 2>/dev/null || true
+        log_msg "FERRIX-NET: eth0 address 10.0.2.15/24"
+    fi
+    log_msg "FERRIX-NET: ping 10.0.2.2"
     /bin/busybox ping -c 3 -W 3 10.0.2.2
     PING_RC=$?
     log_msg "FERRIX-NET: ping 10.0.2.2 rc=$PING_RC"
+fi
+
+# SSH login test: append ferrix.ssh.test=1 (combined with ferrix.net.test=1).
+if /bin/busybox grep -q 'ferrix.ssh.test=1' /proc/cmdline 2>/dev/null; then
+    log_msg "FERRIX-SSH: starting sshd"
+    mkdir -p /etc/ssh /tmp /var/empty
+    /bin/busybox chown 0:0 /var/empty 2>/dev/null || true
+    /bin/busybox chmod 755 /var/empty 2>/dev/null || true
+    /bin/busybox ip link set eth0 up 2>/dev/null || true
+    if [ ! -f /etc/ssh/ssh_host_ed25519_key ]; then
+        /usr/bin/ssh-keygen -q -t ed25519 -N '' -f /etc/ssh/ssh_host_ed25519_key
+    fi
+    /usr/sbin/sshd -D -e -p 22 \
+        -o HostKey=/etc/ssh/ssh_host_ed25519_key \
+        -o PermitRootLogin=yes \
+        -o PasswordAuthentication=no \
+        -o PubkeyAuthentication=yes \
+        -o AuthorizedKeysFile=/root/.ssh/authorized_keys \
+        -o StrictModes=no \
+        -o PidFile=/tmp/sshd.pid >/dev/ttyS0 2>&1 &
+    log_msg "FERRIX-SSH: sshd started"
+    while true; do /bin/busybox sleep 30; done
 fi
 
 # Automated smoke path: append ferrix.test=1 to the kernel command line.

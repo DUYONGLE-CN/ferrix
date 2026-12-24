@@ -34,7 +34,8 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   `switch_root` root via the initramfs.
 - Rust `virtio-net` driver that registers an Ethernet net_device (`eth0`) and passes
   ping traffic using virtqueue interrupt callbacks with RX/TX NAPI and GRO
-  (verified with QEMU user networking).
+  (verified with QEMU user networking), plus DHCP via `udhcpc` and root public-key
+  SSH login via OpenSSH.
   (Earlier raw ARP TX and polling/synchronous-TX probes are preserved in the
   history and logs.)
 
