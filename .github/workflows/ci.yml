@@ -38,3 +38,17 @@ jobs:
           timeout 12s cargo xtask run --arch aarch64 > /tmp/arm.log 2>&1
           cat /tmp/arm.log
           grep -q "FERRIX kernel" /tmp/arm.log
+
+  v01-host-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell script syntax
+        run: |
+          for f in scripts/*.sh; do
+            bash -n "$f"
+          done
+      - name: Build and run userspace ABI smoke on host
+        run: |
+          gcc -static -Os -Wall -Wextra -Werror -o /tmp/ferrix-abi-smoke tests/ferrix-abi-smoke.c
+          /tmp/ferrix-abi-smoke

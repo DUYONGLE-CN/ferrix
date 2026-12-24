@@ -39,6 +39,10 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   (Earlier raw ARP TX and polling/synchronous-TX probes are preserved in the
   history and logs.)
 
+- Static userspace ABI smoke test (`tests/ferrix-abi-smoke.c`) and a QEMU
+  regression runner (`scripts/v0.1-regress-qemu.sh`) covering KUnit, ABI,
+  DHCP/ping, ext4 read/write, and rootfs smoke on both architectures.
+
 Exact commands, kernel build numbers, and logs are in [`docs/baseline.md`](docs/baseline.md) and [`docs/v0.1.md`](docs/v0.1.md).
 
 ## What this is not

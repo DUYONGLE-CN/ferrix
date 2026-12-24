@@ -36,6 +36,10 @@ English version: [`README.md`](README.md)
   获取 DHCP 地址以及 OpenSSH root 公钥登录（早期原始 ARP 发送、延迟工作轮询与同步
   TX 版本保留在历史与日志中）。
 
+- 静态用户态 ABI 冒烟测试（`tests/ferrix-abi-smoke.c`）与 QEMU 回归脚本
+  （`scripts/v0.1-regress-qemu.sh`），覆盖双架构 KUnit、ABI、DHCP/ping、
+  ext4 读写与 rootfs 冒烟。
+
 具体命令、内核构建编号与日志在 [`docs/baseline.md`](docs/baseline.md) 与 [`docs/v0.1.md`](docs/v0.1.md)。
 
 ## 这不是什么

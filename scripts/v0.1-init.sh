@@ -69,6 +69,14 @@ if /bin/busybox grep -q 'ferrix.net.test=1' /proc/cmdline 2>/dev/null; then
     log_msg "FERRIX-NET: ping 10.0.2.2 rc=$PING_RC"
 fi
 
+# Userspace ABI smoke test: append ferrix.abi.test=1.
+if /bin/busybox grep -q 'ferrix.abi.test=1' /proc/cmdline 2>/dev/null; then
+    log_msg "FERRIX-ABI: running /usr/bin/ferrix-abi-smoke"
+    /usr/bin/ferrix-abi-smoke
+    ABI_RC=$?
+    log_msg "FERRIX-ABI: rc=$ABI_RC"
+fi
+
 # SSH login test: append ferrix.ssh.test=1 (combined with ferrix.net.test=1).
 if /bin/busybox grep -q 'ferrix.ssh.test=1' /proc/cmdline 2>/dev/null; then
     log_msg "FERRIX-SSH: starting sshd"
