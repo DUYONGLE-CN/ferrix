@@ -38,8 +38,9 @@
 | 2026-12-24 | `linux/rust/helpers/net.c`、`helpers.c` | 新增 netdev/skb/NAPI 相关 C helpers 并纳入 helpers 编译 | V01-06：Rust virtio-net netdev、NAPI 与 skb 路径 |
 | 2026-12-24 | `linux/rust/bindings/bindings_helper.h` | 增加 `etherdevice.h`、`netdevice.h`、`skbuff.h` | V01-06：net_device 绑定 |
 | 2026-12-24 | `linux/rust/kernel/net/dev.rs`、`net/mod.rs` | 新增最小 `net::dev::Device` 抽象并导出 | V01-06：Rust netdev 注册 |
-| 2026-12-24 | `linux/rust/helpers/virtio.c` | 新增 `virtio_get_drvdata` helper（避免占用 virtio-pci 使用的 `vq->priv`） | V01-06：RX virtqueue 回调定位驱动数据 |
-| 2026-12-24 | `linux/ferrix/ferrix_virtio_net.rs` | 注册 Ethernet netdev、RX 中断回调 + NAPI/GRO、KVec 连续 RX 缓冲、`ndo_start_xmit` 与 ping 支持 | V01-06：Rust virtio-net 网络栈接入（NAPI） |
+| 2026-12-24 | `linux/rust/helpers/virtio.c` | 新增 `virtio_get_drvdata` helper（避免占用 virtio-pci 使用的 `vq->priv`） | V01-06：RX/TX virtqueue 回调定位驱动数据 |
+| 2026-12-24 | `linux/rust/kernel/virtio.rs` | 新增 `VirtQueue::add_outbuf_single_with_data()` | V01-06：TX 异步完成 cookie |
+| 2026-12-24 | `linux/ferrix/ferrix_virtio_net.rs` | 注册 Ethernet netdev、RX/TX 中断回调 + NAPI/GRO、KVec 连续 RX 缓冲、异步 TX 包回收与 ping 支持 | V01-06：Rust virtio-net 网络栈接入（RX/TX NAPI） |
 | 2026-12-24 | `linux/ferrix/Kconfig` | 更新 `FERRIX_RUST_VIRTIO_NET` 帮助文字并增加 `depends on NET` | V01-06：反映 netdev 驱动状态 |
 | 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs`、`ferrix_virtio_blk.rs`、`ferrix_virtio_net.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 

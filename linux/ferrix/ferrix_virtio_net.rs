@@ -3,8 +3,8 @@
 //! FERRIX virtio-net driver.
 //!
 //! Binds to a virtio network device (ID 1), reads its MAC address, registers
-//! an Ethernet net_device, and uses NAPI with the RX/TX virtqueues for
-//! packet I/O.
+//! an Ethernet net_device, and uses NAPI for both RX and TX completion over
+//! the virtqueues.
 
 use kernel::{
     bindings,
@@ -43,6 +43,11 @@ struct RxState {
     buf: Option<KVec<u8>>,
 }
 
+/// Allocation kept alive until the TX virtqueue returns its cookie.
+struct TxPacket {
+    buf: KVVec<u8>,
+}
+
 #[pin_data]
 struct NetState {
     rx_vq: virtio::VirtQueue,
@@ -51,7 +56,8 @@ struct NetState {
     tx_lock: SpinLock<()>,
     #[pin]
     rx: SpinLock<RxState>,
-    napi: *mut bindings::napi_struct,
+    rx_napi: *mut bindings::napi_struct,
+    tx_napi: *mut bindings::napi_struct,
     netdev: *mut bindings::net_device,
 }
 
@@ -89,58 +95,118 @@ impl NetState {
     fn open(&self) -> Result {
         self.prepare_rx()?;
 
-        // SAFETY: `napi` was added in probe and is valid while bound.
-        unsafe { bindings::napi_enable(self.napi) };
+        // SAFETY: both NAPI contexts were added in probe and are valid while bound.
+        unsafe {
+            bindings::napi_enable(self.rx_napi);
+            bindings::napi_enable(self.tx_napi);
+        }
 
         self.rx_vq.kick();
         // Process any packets that arrived before NAPI was enabled.
-        // SAFETY: `napi` and `rx_vq` are valid.
-        unsafe { bindings::netdev_napi_schedule(self.napi, self.rx_vq.as_raw()) };
+        // SAFETY: `rx_napi` and `rx_vq` are valid.
+        unsafe { bindings::netdev_napi_schedule(self.rx_napi, self.rx_vq.as_raw()) };
         Ok(())
     }
 
     fn stop(&self) {
-        // SAFETY: `napi` was enabled in open().
-        unsafe { bindings::napi_disable(self.napi) };
+        // SAFETY: both NAPI contexts were enabled in open().
+        unsafe {
+            bindings::napi_disable(self.tx_napi);
+            bindings::napi_disable(self.rx_napi);
+        }
     }
 
     fn remove_napi(&self) {
-        if self.napi.is_null() {
-            return;
-        }
         self.rx_vq.disable_cb();
+        self.tx_vq.disable_cb();
         // SAFETY: Called from unbind after the netdev is unregistered and
         // before the netdev is freed.
         unsafe {
-            bindings::netdev_napi_del(self.napi);
-            bindings::napi_free(self.napi);
-        }
-    }
-
-    fn send_frame(&self, frame: &[u8]) -> Result {
-        let _guard = self.tx_lock.lock();
-
-        let mut tx = KVVec::<u8>::new();
-        tx.extend_from_slice(&[0u8; VIRTIO_NET_HDR_LEN], GFP_ATOMIC)?;
-        tx.extend_from_slice(frame, GFP_ATOMIC)?;
-
-        self.tx_vq.add_outbuf_single(tx.as_slice(), GFP_ATOMIC)?;
-        self.tx_vq.kick();
-
-        let mut len = 0u32;
-        for _ in 0..10_000_000 {
-            let ptr = self.tx_vq.get_buf(&mut len);
-            if !ptr.is_null() {
-                return Ok(());
+            if !self.rx_napi.is_null() {
+                bindings::netdev_napi_del(self.rx_napi);
+                bindings::napi_free(self.rx_napi);
             }
-            core::hint::spin_loop();
+            if !self.tx_napi.is_null() {
+                bindings::netdev_napi_del(self.tx_napi);
+                bindings::napi_free(self.tx_napi);
+            }
         }
-        Err(ETIMEDOUT)
     }
 
     fn rx_interrupt(&self) {
-        // SAFETY: `napi` is valid until remove_napi().
-        unsafe { bindings::netdev_napi_schedule(self.napi, self.rx_vq.as_raw()) };
+        // SAFETY: `rx_napi` is valid until remove_napi().
+        unsafe { bindings::netdev_napi_schedule(self.rx_napi, self.rx_vq.as_raw()) };
+    }
+
+    fn tx_interrupt(&self) {
+        // SAFETY: `tx_napi` is valid until remove_napi().
+        unsafe { bindings::netdev_napi_schedule(self.tx_napi, self.tx_vq.as_raw()) };
+    }
+
+    fn start_xmit(&self, skb: *mut bindings::sk_buff, dev: *mut bindings::net_device) -> bindings::netdev_tx_t {
+        let len = unsafe { bindings::skb_len(skb) } as usize;
+        if len == 0 || len + VIRTIO_NET_HDR_LEN > u16::MAX as usize {
+            // SAFETY: The skb was handed to us by the network stack.
+            unsafe { bindings::skb_free(skb) };
+            return NETDEV_TX_OK;
+        }
+
+        let mut buf = match KVVec::<u8>::zeroed(len + VIRTIO_NET_HDR_LEN, GFP_ATOMIC) {
+            Ok(buf) => buf,
+            Err(_) => {
+                unsafe { bindings::skb_free(skb) };
+                return NETDEV_TX_OK;
+            }
+        };
+
+        // SAFETY: `buf` has room after the virtio_net_hdr and `skb` is valid.
+        let copied = unsafe {
+            bindings::skb_copy_data(
+                skb,
+                buf.as_mut_slice()[VIRTIO_NET_HDR_LEN..].as_mut_ptr().cast(),
+                len as u32,
+            )
+        };
+        // SAFETY: The skb was handed to us by the network stack.
+        unsafe { bindings::skb_free(skb) };
+        if copied != 0 {
+            return NETDEV_TX_OK;
+        }
+
+        let packet = match KBox::new(TxPacket { buf }, GFP_ATOMIC) {
+            Ok(packet) => packet,
+            Err(_) => return NETDEV_TX_OK,
+        };
+        let packet_raw = KBox::into_raw(packet);
+
+        let result = {
+            let _guard = self.tx_lock.lock();
+            // SAFETY: `packet_raw` is owned by us until it is either freed
+            // below or handed to the virtqueue as the completion cookie.
+            let packet_ref = unsafe { &*packet_raw };
+            let ret = self.tx_vq.add_outbuf_single_with_data(
+                packet_ref.buf.as_slice(),
+                packet_raw.cast(),
+                GFP_ATOMIC,
+            );
+            if ret.is_ok() {
+                let _ = self.tx_vq.kick();
+            }
+            ret
+        };
+
+        match result {
+            Ok(()) => {
+                // SAFETY: `dev` is valid and len fits.
+                unsafe { bindings::netdev_tx_stats(dev, len as u32) };
+                NETDEV_TX_OK
+            }
+            Err(_) => {
+                // SAFETY: The virtqueue did not take ownership of the cookie.
+                drop(unsafe { KBox::<TxPacket>::from_raw(packet_raw) });
+                NETDEV_TX_OK
+            }
+        }
     }
 
     fn poll_rx(&self, napi: *mut bindings::napi_struct, budget: usize) -> usize {
@@ -219,6 +285,35 @@ impl NetState {
         }
         processed
     }
+
+    fn poll_tx(&self, napi: *mut bindings::napi_struct, budget: usize) -> usize {
+        let max_packets = core::cmp::min(budget, 64);
+        let mut done = 0usize;
+
+        for _ in 0..max_packets {
+            let mut len = 0u32;
+            let ptr = self.tx_vq.get_buf(&mut len);
+            if ptr.is_null() {
+                break;
+            }
+            // SAFETY: `ptr` is the cookie passed to add_outbuf_single_with_data.
+            drop(unsafe { KBox::<TxPacket>::from_raw(ptr.cast::<TxPacket>()) });
+            done += 1;
+        }
+
+        if done > 0 && !self.netdev.is_null() {
+            // SAFETY: `netdev` is valid; wake any stopped TX queue.
+            unsafe { bindings::netdev_wake_queue(self.netdev) };
+        }
+
+        if done < budget {
+            // SAFETY: `napi` and the TX virtqueue are valid.
+            unsafe {
+                bindings::netdev_napi_complete(napi, self.tx_vq.as_raw(), done as c_int);
+            }
+        }
+        done
+    }
 }
 
 /// Borrow the `NetState` stored in a net_device's private area.
@@ -245,19 +340,31 @@ struct FerrixVirtioNet {
     state_holder: KBox<Arc<NetState>>,
 }
 
-unsafe extern "C" fn rx_vq_callback(vq: *mut bindings::virtqueue) {
+unsafe fn state_from_vq<'a>(vq: *mut bindings::virtqueue) -> Option<&'a NetState> {
     // SAFETY: `vq` belongs to this virtio device; drvdata is our
     // `FerrixVirtioNet` once probe has completed.
     let data_ptr =
         unsafe { bindings::virtio_get_drvdata(vq) } as *const FerrixVirtioNet;
     if data_ptr.is_null() {
-        return;
+        return None;
     }
-
     // SAFETY: The driver data lives while the virtio device is bound.
     let data = unsafe { &*data_ptr };
-    let state: &NetState = &**data.state_holder;
-    state.rx_interrupt();
+    Some(&**data.state_holder)
+}
+
+unsafe extern "C" fn rx_vq_callback(vq: *mut bindings::virtqueue) {
+    // SAFETY: The callback is only invoked for our RX queue.
+    if let Some(state) = unsafe { state_from_vq(vq) } {
+        state.rx_interrupt();
+    }
+}
+
+unsafe extern "C" fn tx_vq_callback(vq: *mut bindings::virtqueue) {
+    // SAFETY: The callback is only invoked for our TX queue.
+    if let Some(state) = unsafe { state_from_vq(vq) } {
+        state.tx_interrupt();
+    }
 }
 
 unsafe extern "C" fn napi_poll(
@@ -286,6 +393,25 @@ unsafe extern "C" fn napi_poll(
     }
 
     work as c_int
+}
+
+unsafe extern "C" fn napi_poll_tx(
+    napi: *mut bindings::napi_struct,
+    budget: c_int,
+) -> c_int {
+    // SAFETY: The network stack passes a valid napi_struct.
+    let dev = unsafe { bindings::napi_get_dev(napi) };
+    if dev.is_null() {
+        return 0;
+    }
+
+    // SAFETY: `dev` is the net_device registered by this driver.
+    let Some(state) = (unsafe { state_from_dev(dev) }) else {
+        return 0;
+    };
+
+    let budget = if budget > 0 { budget as usize } else { 0 };
+    state.poll_tx(napi, budget) as c_int
 }
 
 unsafe extern "C" fn ndo_open(dev: *mut bindings::net_device) -> c_int {
@@ -325,31 +451,12 @@ unsafe extern "C" fn ndo_start_xmit(
     dev: *mut bindings::net_device,
 ) -> bindings::netdev_tx_t {
     // SAFETY: The network stack passes a valid skb and net_device.
-    let state = unsafe { state_from_dev(dev) };
-    let len = unsafe { bindings::skb_len(skb) } as usize;
-
-    if let Some(state) = state {
-        if len > 0 && len <= u16::MAX as usize {
-            if let Ok(mut frame) = KVVec::<u8>::zeroed(len, GFP_ATOMIC) {
-                // SAFETY: `frame` is writable for `len` bytes and `skb` is valid.
-                let copied = unsafe {
-                    bindings::skb_copy_data(
-                        skb,
-                        frame.as_mut_slice().as_mut_ptr().cast(),
-                        len as u32,
-                    )
-                };
-                if copied == 0 && state.send_frame(frame.as_slice()).is_ok() {
-                    // SAFETY: `dev` is valid and len fits.
-                    unsafe { bindings::netdev_tx_stats(dev, len as u32) };
-                }
-            }
-        }
-    }
-
-    // SAFETY: The skb was handed to us by the network stack and is consumed.
-    unsafe { bindings::skb_free(skb) };
-    NETDEV_TX_OK
+    let Some(state) = (unsafe { state_from_dev(dev) }) else {
+        // SAFETY: The skb was handed to us by the network stack.
+        unsafe { bindings::skb_free(skb) };
+        return NETDEV_TX_OK;
+    };
+    state.start_xmit(skb, dev)
 }
 
 // SAFETY: The callbacks follow the net_device_ops signatures and only touch
@@ -390,8 +497,12 @@ impl virtio::Driver for FerrixVirtioNet {
             mac[5]
         );
 
-        let (rx_vq, tx_vq) =
-            dev.find_two_vqs(c"rx", c"tx", Some(rx_vq_callback), None)?;
+        let (rx_vq, tx_vq) = dev.find_two_vqs(
+            c"rx",
+            c"tx",
+            Some(rx_vq_callback),
+            Some(tx_vq_callback),
+        )?;
         pr_info!(
             "FERRIX virtio-net: queues ready rx={} tx={}\n",
             rx_vq.size(),
@@ -408,13 +519,21 @@ impl virtio::Driver for FerrixVirtioNet {
         netdev.set_mac(&mac);
         let netdev_ptr = netdev.as_raw();
 
-        // SAFETY: Allocates a zeroed NAPI context; freed on probe failure or
-        // in unbind after netif_napi_del().
-        let napi = unsafe { bindings::napi_alloc() };
-        if napi.is_null() {
+        // SAFETY: Both allocate zeroed NAPI contexts. They are freed on probe
+        // failure or in unbind after netif_napi_del().
+        let rx_napi = unsafe { bindings::napi_alloc() };
+        if rx_napi.is_null() {
             return Err(ENOMEM);
         }
-        let napi_guard = ScopeGuard::new_with_data(napi, |napi| unsafe {
+        let rx_napi_guard = ScopeGuard::new_with_data(rx_napi, |napi| unsafe {
+            bindings::napi_free(napi);
+        });
+
+        let tx_napi = unsafe { bindings::napi_alloc() };
+        if tx_napi.is_null() {
+            return Err(ENOMEM);
+        }
+        let tx_napi_guard = ScopeGuard::new_with_data(tx_napi, |napi| unsafe {
             bindings::napi_free(napi);
         });
 
@@ -427,7 +546,8 @@ impl virtio::Driver for FerrixVirtioNet {
                     started: false,
                     buf: None,
                 }),
-                napi,
+                rx_napi,
+                tx_napi,
                 netdev: netdev_ptr,
             }),
             GFP_KERNEL,
@@ -437,26 +557,30 @@ impl virtio::Driver for FerrixVirtioNet {
         let holder_ptr: *const Arc<NetState> = &*state_holder;
         netdev.set_priv_ptr(holder_ptr);
 
-        // SAFETY: `netdev_ptr` is valid; `napi` was allocated above and the
-        // poll callback only uses state accessible via netdev_priv.
+        // SAFETY: `netdev_ptr` is valid; both NAPI contexts are allocated and
+        // their callbacks only use state accessible via netdev_priv.
         unsafe {
-            bindings::netdev_napi_add(netdev_ptr, napi, Some(napi_poll));
+            bindings::netdev_napi_add(netdev_ptr, rx_napi, Some(napi_poll));
+            bindings::netdev_napi_add(netdev_ptr, tx_napi, Some(napi_poll_tx));
         }
 
-        // From here on the NAPI context owns the cleanup path on failure.
-        let napi = napi_guard.dismiss();
-        let napi_guard = ScopeGuard::new_with_data(napi, |napi| unsafe {
-            bindings::netdev_napi_del(napi);
-            bindings::napi_free(napi);
+        // From here on the NAPI contexts own the cleanup path on failure.
+        let rx_napi = rx_napi_guard.dismiss();
+        let tx_napi = tx_napi_guard.dismiss();
+        let napi_guard = ScopeGuard::new_with_data((rx_napi, tx_napi), |(rx, tx)| unsafe {
+            bindings::netdev_napi_del(rx);
+            bindings::napi_free(rx);
+            bindings::netdev_napi_del(tx);
+            bindings::napi_free(tx);
         });
 
         netdev.register()?;
 
-        // Registration succeeded; keep the NAPI context alive.
+        // Registration succeeded; keep the NAPI contexts alive.
         napi_guard.dismiss();
 
         *netdev_slot.lock().as_mut().get_mut() = Some(netdev);
-        pr_info!("FERRIX virtio-net: registered net_device with NAPI\n");
+        pr_info!("FERRIX virtio-net: registered net_device with RX/TX NAPI\n");
 
         Ok(Self {
             netdev: netdev_slot,

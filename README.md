@@ -33,10 +33,10 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   read/write; ext4 filesystems on it can be mounted read-write and used as a
   `switch_root` root via the initramfs.
 - Rust `virtio-net` driver that registers an Ethernet net_device (`eth0`) and passes
-  ping traffic using a virtqueue RX interrupt callback with NAPI/GRO and a
-  synchronous TX path (verified with QEMU user networking).
-  (Earlier raw ARP TX and delayed-work polling probes are preserved in the history
-  and logs.)
+  ping traffic using virtqueue interrupt callbacks with RX/TX NAPI and GRO
+  (verified with QEMU user networking).
+  (Earlier raw ARP TX and polling/synchronous-TX probes are preserved in the
+  history and logs.)
 
 Exact commands, kernel build numbers, and logs are in [`docs/baseline.md`](docs/baseline.md) and [`docs/v0.1.md`](docs/v0.1.md).
 

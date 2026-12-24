@@ -370,6 +370,20 @@ impl VirtQueue {
     ///
     /// The caller must keep `buf` alive until the device has consumed it.
     pub fn add_outbuf_single(&self, buf: &[u8], gfp: Flags) -> Result {
+        self.add_outbuf_single_with_data(buf, buf.as_ptr() as *mut c_void, gfp)
+    }
+
+    /// Adds a single out buffer with an explicit completion cookie.
+    ///
+    /// The cookie is returned by `get_buf()` when the device completes the
+    /// buffer. The caller must keep both `buf` and any memory referenced by
+    /// `data` alive until completion.
+    pub fn add_outbuf_single_with_data(
+        &self,
+        buf: &[u8],
+        data: *mut c_void,
+        gfp: Flags,
+    ) -> Result {
         let mut sg: bindings::scatterlist = unsafe { core::mem::zeroed() };
 
         // SAFETY: `buf` is a valid slice and the scatterlist is writable.
@@ -377,11 +391,7 @@ impl VirtQueue {
             bindings::sg_init_one(&mut sg, buf.as_ptr().cast(), buf.len() as u32);
         }
 
-        self.add_outbuf(
-            core::slice::from_mut(&mut sg),
-            buf.as_ptr() as *mut c_void,
-            gfp,
-        )
+        self.add_outbuf(core::slice::from_mut(&mut sg), data, gfp)
     }
 
     /// Adds a single in buffer and returns the add result.

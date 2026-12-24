@@ -53,7 +53,7 @@ if /bin/busybox grep -q 'ferrix.net.test=1' /proc/cmdline 2>/dev/null; then
     /bin/busybox ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || /bin/busybox ifconfig eth0 10.0.2.15 netmask 255.255.255.0 2>/dev/null || true
     /bin/busybox ip route add default via 10.0.2.2 2>/dev/null || /bin/busybox route add default gw 10.0.2.2 2>/dev/null || true
     log_msg "FERRIX-NET: eth0 address 10.0.2.15/24, ping 10.0.2.2"
-    /bin/busybox ping -c 1 -W 3 10.0.2.2
+    /bin/busybox ping -c 3 -W 3 10.0.2.2
     PING_RC=$?
     log_msg "FERRIX-NET: ping 10.0.2.2 rc=$PING_RC"
 fi
