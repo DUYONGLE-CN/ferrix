@@ -34,7 +34,7 @@ CFLAGS_string.o += -fno-stack-protector
 endif
 
 lib-y := string.o vsprintf.o cmdline.o \
-	 radix-tree.o timerqueue.o xarray.o \
+	 radix-tree.o timerqueue.o \
 	 maple_tree.o extable.o irq_regs.o \
 	 flex_proportions.o ratelimit.o \
 	 is_single_threaded.o plist.o decompress.o kobject_uevent.o \
@@ -52,6 +52,11 @@ endif
 # FERRIX: allow Rust replacement of idr.o (modified 2026-12-24)
 ifneq ($(CONFIG_FERRIX_RUST_IDR),y)
 lib-y += idr.o
+endif
+
+# FERRIX: allow Rust replacement of xarray.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_XARRAY),y)
+lib-y += xarray.o
 endif
 
 # FERRIX: allow Rust replacement of ctype.o

@@ -22,6 +22,10 @@ void rust_helper_ferrix_xarray_init_flags(struct xarray *xa, gfp_t flags);
 void *rust_helper_ferrix_xarray_node_alloc(struct list_lru *lru, gfp_t gfp);
 void rust_helper_ferrix_xarray_node_rcu_free(struct xa_node *node);
 void rust_helper_ferrix_xarray_node_call_rcu(struct xa_node *node);
+void rust_helper_ferrix_xarray_lock_irqsave(struct xarray *xa, unsigned long *flags);
+void rust_helper_ferrix_xarray_unlock_irqrestore(struct xarray *xa, unsigned long flags);
+void rust_helper_ferrix_xarray_warn_on(int condition);
+void rust_helper_ferrix_xarray_warn_on_once(int condition);
 
 void rust_helper_ferrix_xarray_lock(struct xarray *xa)
 {
@@ -67,6 +71,26 @@ void rust_helper_ferrix_xarray_node_call_rcu(struct xa_node *node)
 {
 	node->array = (struct xarray *)1UL;
 	call_rcu(&node->rcu_head, radix_tree_node_rcu_free);
+}
+
+void rust_helper_ferrix_xarray_lock_irqsave(struct xarray *xa, unsigned long *flags)
+{
+	xa_lock_irqsave(xa, *flags);
+}
+
+void rust_helper_ferrix_xarray_unlock_irqrestore(struct xarray *xa, unsigned long flags)
+{
+	xa_unlock_irqrestore(xa, flags);
+}
+
+void rust_helper_ferrix_xarray_warn_on(int condition)
+{
+	WARN_ON(condition);
+}
+
+void rust_helper_ferrix_xarray_warn_on_once(int condition)
+{
+	WARN_ON_ONCE(condition);
 }
 
 void rust_helper_ferrix_xarray_rcu_read_lock(void)
@@ -119,3 +143,9 @@ EXPORT_SYMBOL_GPL(xas_destroy);
 EXPORT_SYMBOL_GPL(xas_nomem);
 EXPORT_SYMBOL_GPL(xas_create_range);
 EXPORT_SYMBOL_GPL(xas_store);
+EXPORT_SYMBOL_GPL(xas_split_alloc);
+EXPORT_SYMBOL_GPL(xas_split);
+EXPORT_SYMBOL_GPL(xas_try_split_min_order);
+EXPORT_SYMBOL_GPL(xas_try_split);
+EXPORT_SYMBOL(xa_store_range);
+EXPORT_SYMBOL(xa_destroy);

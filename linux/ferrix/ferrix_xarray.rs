@@ -42,6 +42,16 @@ unsafe extern "C" {
     ) -> *mut bindings::xa_node;
     fn rust_helper_ferrix_xarray_node_rcu_free(node: *mut bindings::xa_node);
     fn rust_helper_ferrix_xarray_node_call_rcu(node: *mut bindings::xa_node);
+    fn rust_helper_ferrix_xarray_lock_irqsave(
+        xa: *mut bindings::xarray,
+        flags: *mut c_ulong,
+    );
+    fn rust_helper_ferrix_xarray_unlock_irqrestore(
+        xa: *mut bindings::xarray,
+        flags: c_ulong,
+    );
+    fn rust_helper_ferrix_xarray_warn_on(condition: c_int);
+    fn rust_helper_ferrix_xarray_warn_on_once(condition: c_int);
 }
 
 #[inline]
@@ -1959,6 +1969,402 @@ pub extern "C" fn xas_nomem(xas: *mut bindings::xa_state, mut gfp: bindings::gfp
     }
 }
 
+#[inline]
+fn xas_set(xas: &mut bindings::xa_state, index: c_ulong) {
+    xas.xa_index = index;
+    xas.xa_node = XAS_RESTART;
+}
+
+fn xas_set_order(xas: &mut bindings::xa_state, index: c_ulong, order: c_uint) {
+    if order < u32::BITS {
+        xas.xa_index = (index >> order) << order;
+    } else {
+        xas.xa_index = 0;
+    }
+    xas.xa_shift = (order - (order % XA_CHUNK_SHIFT)) as u8;
+    xas.xa_sibs = ((1u32 << (order % XA_CHUNK_SHIFT)) - 1) as u8;
+    xas.xa_node = XAS_RESTART;
+}
+
+fn xas_set_range(xas: &mut bindings::xa_state, mut first: c_ulong, last: c_ulong) {
+    let mut shift: u32 = 0;
+    let mut sibs = last.wrapping_sub(first);
+    let mut offset: u32 = XA_CHUNK_MASK;
+    xas_set(xas, first);
+
+    while (first & XA_CHUNK_MASK as c_ulong) == 0 {
+        if sibs < XA_CHUNK_MASK as c_ulong {
+            break;
+        }
+        if sibs == XA_CHUNK_MASK as c_ulong && offset < XA_CHUNK_MASK {
+            break;
+        }
+        shift += XA_CHUNK_SHIFT;
+        if offset == XA_CHUNK_MASK {
+            offset = (sibs & XA_CHUNK_MASK as c_ulong) as u32;
+        }
+        sibs >>= XA_CHUNK_SHIFT;
+        first >>= XA_CHUNK_SHIFT;
+    }
+
+    offset = (first & XA_CHUNK_MASK as c_ulong) as u32;
+    if offset as c_ulong + sibs > XA_CHUNK_MASK as c_ulong {
+        sibs = XA_CHUNK_MASK as c_ulong - offset as c_ulong;
+    }
+    if first
+        .wrapping_add(sibs)
+        .wrapping_add(1)
+        .wrapping_shl(shift)
+        .wrapping_sub(1)
+        > last
+    {
+        sibs = sibs.wrapping_sub(1);
+    }
+    xas.xa_shift = shift as u8;
+    xas.xa_sibs = sibs as u8;
+}
+
+unsafe fn node_get_marks(node: *mut bindings::xa_node, offset: u32) -> u32 {
+    unsafe {
+        let mut marks = 0u32;
+        let mark_max = bindings::XA_MAX_MARKS - 1;
+        for mark in 0..=mark_max {
+            if node_get_mark(node, offset, mark) {
+                marks |= 1u32 << mark;
+            }
+        }
+        marks
+    }
+}
+
+unsafe fn node_mark_slots(node: *mut bindings::xa_node, sibs: u32, mark: bindings::xa_mark_t) {
+    unsafe {
+        if sibs == 0 {
+            node_mark_all(node, mark);
+        } else {
+            let step = sibs as usize + 1;
+            let mut i = 0usize;
+            while i < XA_CHUNK_SIZE as usize {
+                node_set_mark(node, i as u32, mark);
+                i += step;
+            }
+        }
+    }
+}
+
+unsafe fn node_set_marks(
+    node: *mut bindings::xa_node,
+    offset: u32,
+    child: *mut bindings::xa_node,
+    sibs: u32,
+    marks: u32,
+) {
+    unsafe {
+        let mark_max = bindings::XA_MAX_MARKS - 1;
+        for mark in 0..=mark_max {
+            if (marks & (1u32 << mark)) != 0 {
+                node_set_mark(node, offset, mark);
+                if !child.is_null() {
+                    node_mark_slots(child, sibs, mark);
+                }
+            }
+        }
+    }
+}
+
+unsafe fn init_node_for_split(
+    xas: &bindings::xa_state,
+    node: *mut bindings::xa_node,
+    entry: *mut c_void,
+) {
+    unsafe {
+        if node.is_null() {
+            return;
+        }
+        (*node).array = xas.xa;
+        let mask = xas.xa_sibs as usize;
+        let mut sibling: *mut c_void = core::ptr::null_mut();
+        for i in 0..XA_CHUNK_SIZE as usize {
+            if (i & mask) == 0 {
+                (*node).slots[i] = entry;
+                sibling = xa_to_sibling_ptr(i);
+            } else {
+                (*node).slots[i] = sibling;
+            }
+        }
+    }
+}
+
+/// Allocate nodes needed to split an entry of `order` to the order in `xas`.
+#[no_mangle]
+pub extern "C" fn xas_split_alloc(
+    xas: *mut bindings::xa_state,
+    entry: *mut c_void,
+    order: c_uint,
+    mut gfp: bindings::gfp_t,
+) {
+    unsafe {
+        let x = &mut *xas;
+        let mut sibs = (1u32 << (order % XA_CHUNK_SHIFT)) - 1;
+        let too_large = (x.xa_shift as u32) + 2 * XA_CHUNK_SHIFT <= order;
+        rust_helper_ferrix_xarray_warn_on(too_large as c_int);
+        if too_large {
+            xas_destroy(xas);
+            xas_set_err(x, -(bindings::ENOMEM as c_int));
+            return;
+        }
+        if (x.xa_shift as u32) + XA_CHUNK_SHIFT > order {
+            return;
+        }
+        if ((*x.xa).xa_flags & XA_FLAGS_ACCOUNT) != 0 {
+            gfp |= __GFP_ACCOUNT_U32;
+        }
+
+        loop {
+            let node = rust_helper_ferrix_xarray_node_alloc(x.xa_lru, gfp);
+            if node.is_null() {
+                xas_destroy(xas);
+                xas_set_err(x, -(bindings::ENOMEM as c_int));
+                return;
+            }
+            init_node_for_split(x, node, entry);
+            (*node).parent = x.xa_alloc;
+            x.xa_alloc = node;
+            if sibs == 0 {
+                break;
+            }
+            sibs -= 1;
+        }
+    }
+}
+
+/// Split a multi-index entry into entries of the order stored in `xas`.
+#[no_mangle]
+pub extern "C" fn xas_split(xas: *mut bindings::xa_state, entry: *mut c_void, order: c_uint) {
+    unsafe {
+        let sibs = (1u32 << (order % XA_CHUNK_SHIFT)) - 1;
+        let curr = xas_load(xas);
+        let x = &mut *xas;
+        let node = x.xa_node;
+        if xas_top(node) {
+            return;
+        }
+        let marks = node_get_marks(node, x.xa_offset as u32);
+        let mut offset = x.xa_offset as u32 + sibs;
+        let mut values: i32 = 0;
+
+        loop {
+            if (x.xa_shift as u32) < ((*node).shift as u32) {
+                let child = x.xa_alloc;
+                x.xa_alloc = (*child).parent;
+                (*child).shift = (*node).shift.wrapping_sub(XA_CHUNK_SHIFT as u8);
+                (*child).offset = offset as u8;
+                (*child).count = XA_CHUNK_SIZE as u8;
+                (*child).nr_values = if xa_is_value(entry) {
+                    XA_CHUNK_SIZE as u8
+                } else {
+                    0
+                };
+                (*child).parent = node;
+                node_set_marks(node, offset, child, x.xa_sibs as u32, marks);
+                (*node).slots[offset as usize] = xa_mk_node(child);
+                if xa_is_value(curr) {
+                    values -= 1;
+                }
+                xas_update(xas, child);
+            } else {
+                let canon = offset - x.xa_sibs as u32;
+                node_set_marks(node, canon, core::ptr::null_mut(), 0, marks);
+                (*node).slots[canon as usize] = entry;
+                while offset > canon {
+                    (*node).slots[offset as usize] = xa_to_sibling_ptr(canon as usize);
+                    offset -= 1;
+                }
+                values += ((xa_is_value(entry) as i32) - (xa_is_value(curr) as i32))
+                    * (x.xa_sibs as i32 + 1);
+            }
+            let old_offset = offset;
+            offset = offset.wrapping_sub(1);
+            if old_offset <= x.xa_offset as u32 {
+                break;
+            }
+        }
+
+        (*node).nr_values = ((*node).nr_values as i32 + values) as u8;
+        xas_update(xas, node);
+    }
+}
+
+/// Minimal split order supported by `xas_try_split` for an entry order.
+#[no_mangle]
+pub extern "C" fn xas_try_split_min_order(order: c_uint) -> c_uint {
+    if order % XA_CHUNK_SHIFT == 0 {
+        if order == 0 {
+            0
+        } else {
+            order - 1
+        }
+    } else {
+        order - (order % XA_CHUNK_SHIFT)
+    }
+}
+
+/// Try to split a multi-index entry, allocating at most one new node.
+#[no_mangle]
+pub extern "C" fn xas_try_split(xas: *mut bindings::xa_state, entry: *mut c_void, order: c_uint) {
+    unsafe {
+        let sibs = (1u32 << (order % XA_CHUNK_SHIFT)) - 1;
+        let curr = xas_load(xas);
+        let x = &mut *xas;
+        let node = x.xa_node;
+        if xas_top(node) {
+            return;
+        }
+        let mut gfp = bindings::GFP_NOWAIT;
+        if ((*x.xa).xa_flags & XA_FLAGS_ACCOUNT) != 0 {
+            gfp |= __GFP_ACCOUNT_U32;
+        }
+        let marks = node_get_marks(node, x.xa_offset as u32);
+        let mut offset = x.xa_offset as u32 + sibs;
+
+        if (x.xa_shift as u32) < ((*node).shift as u32) {
+            let mut child = x.xa_alloc;
+            let expected_sibs = (1u32 << (order.wrapping_sub(1) % XA_CHUNK_SHIFT)) - 1;
+            if sibs != 0 || x.xa_sibs as u32 != expected_sibs {
+                xas_destroy(xas);
+                xas_set_err(x, -(bindings::EINVAL as c_int));
+                return;
+            }
+            if child.is_null() {
+                child = rust_helper_ferrix_xarray_node_alloc(x.xa_lru, gfp);
+                if child.is_null() {
+                    xas_destroy(xas);
+                    xas_set_err(x, -(bindings::ENOMEM as c_int));
+                    return;
+                }
+                (*child).parent = x.xa_alloc;
+            }
+            init_node_for_split(x, child, entry);
+            x.xa_alloc = (*child).parent;
+            (*child).shift = (*node).shift.wrapping_sub(XA_CHUNK_SHIFT as u8);
+            (*child).offset = offset as u8;
+            (*child).count = XA_CHUNK_SIZE as u8;
+            (*child).nr_values = if xa_is_value(entry) {
+                XA_CHUNK_SIZE as u8
+            } else {
+                0
+            };
+            (*child).parent = node;
+            node_set_marks(node, offset, child, x.xa_sibs as u32, marks);
+            (*node).slots[offset as usize] = xa_mk_node(child);
+            let mut values: i32 = 0;
+            if xa_is_value(curr) {
+                values -= 1;
+            }
+            xas_update(xas, child);
+            (*node).nr_values = ((*node).nr_values as i32 + values) as u8;
+        } else {
+            let mut values: i32 = 0;
+            loop {
+                let canon = offset - x.xa_sibs as u32;
+                node_set_marks(node, canon, core::ptr::null_mut(), 0, marks);
+                (*node).slots[canon as usize] = entry;
+                while offset > canon {
+                    (*node).slots[offset as usize] = xa_to_sibling_ptr(canon as usize);
+                    offset -= 1;
+                }
+                values += ((xa_is_value(entry) as i32) - (xa_is_value(curr) as i32))
+                    * (x.xa_sibs as i32 + 1);
+                let old_offset = offset;
+                offset = offset.wrapping_sub(1);
+                if old_offset <= x.xa_offset as u32 {
+                    break;
+                }
+            }
+            (*node).nr_values = ((*node).nr_values as i32 + values) as u8;
+        }
+        xas_update(xas, node);
+    }
+}
+
+/// Store an entry across a range of indices.
+#[no_mangle]
+pub extern "C" fn xa_store_range(
+    xa: *mut bindings::xarray,
+    mut first: c_ulong,
+    last: c_ulong,
+    entry: *mut c_void,
+    gfp: bindings::gfp_t,
+) -> *mut c_void {
+    unsafe {
+        if is_internal(entry) {
+            rust_helper_ferrix_xarray_warn_on_once(1);
+            return xa_error(-(bindings::EINVAL as c_int));
+        }
+        if last < first {
+            return xa_error(-(bindings::EINVAL as c_int));
+        }
+
+        let mut xas = xas_init(xa, 0);
+        loop {
+            rust_helper_ferrix_xarray_lock(xa);
+            let mut failed = false;
+            if !entry.is_null() {
+                let mut order: u32 = u32::BITS;
+                let last_plus_one = last.wrapping_add(1);
+                if last_plus_one != 0 {
+                    order = last_plus_one.trailing_zeros();
+                }
+                xas_set_order(&mut xas, last, order);
+                xas_create(&mut xas, true);
+                if xas_error(&xas) != 0 {
+                    failed = true;
+                }
+            }
+            if !failed {
+                loop {
+                    xas_set_range(&mut xas, first, last);
+                    xas_store(&mut xas, entry);
+                    if xas_error(&xas) != 0 {
+                        break;
+                    }
+                    first = first.wrapping_add(xas_size(&xas) as c_ulong);
+                    if first > last {
+                        break;
+                    }
+                }
+            }
+            rust_helper_ferrix_xarray_unlock(xa);
+            if !xas_nomem(&mut xas, gfp) {
+                break;
+            }
+        }
+
+        xas_result(&mut xas, core::ptr::null_mut())
+    }
+}
+
+/// Destroy an XArray, freeing all nodes held in its tree.
+#[no_mangle]
+pub extern "C" fn xa_destroy(xa: *mut bindings::xarray) {
+    unsafe {
+        let mut xas = xas_init(xa, 0);
+        xas.xa_node = core::ptr::null_mut();
+        let mut flags: c_ulong = 0;
+        rust_helper_ferrix_xarray_lock_irqsave(xa, &mut flags);
+        let entry = xa_head(xa);
+        (*xa).xa_head = core::ptr::null_mut();
+        xas_init_marks(&xas as *const bindings::xa_state);
+        if xa_zero_busy(xa) {
+            xa_mark_clear(xa, 0);
+        }
+        if xa_is_node(entry) {
+            xas_free_nodes(&mut xas, xa_to_node(entry));
+        }
+        rust_helper_ferrix_xarray_unlock_irqrestore(xa, flags);
+    }
+}
+
 #[kunit_tests(ferrix_xarray)]
 mod tests {
     #![allow(unused_unsafe)]
@@ -1972,6 +2378,27 @@ mod tests {
     fn init_xa_flags(xa: &mut bindings::xarray, flags: bindings::gfp_t) {
         unsafe {
             rust_helper_ferrix_xarray_init_flags(xa, flags);
+        }
+    }
+
+    fn store_order(
+        xa: &mut bindings::xarray,
+        index: c_ulong,
+        order: c_uint,
+        entry: *mut c_void,
+        gfp: bindings::gfp_t,
+    ) -> *mut c_void {
+        unsafe {
+            let mut xas = xas_init(xa, 0);
+            xas_set_order(&mut xas, index, order);
+            loop {
+                rust_helper_ferrix_xarray_lock(xa);
+                let curr = xas_store(&mut xas, entry);
+                rust_helper_ferrix_xarray_unlock(xa);
+                if !xas_nomem(&mut xas, gfp) {
+                    return curr;
+                }
+            }
         }
     }
 
@@ -2250,6 +2677,58 @@ mod tests {
             assert!(nomem.xa_alloc.is_null());
 
             bindings::xa_destroy(&mut xa);
+        }
+    }
+
+    #[test]
+    fn xarray_split_and_try_split() {
+        unsafe {
+            let mut xa: bindings::xarray = core::mem::zeroed();
+            init_xa(&mut xa);
+
+            let p = 0x10000usize as *mut c_void;
+            assert!(store_order(&mut xa, 0, 7, p, bindings::GFP_KERNEL).is_null());
+            assert_eq!(xa_get_order(&mut xa, 0), 7);
+            assert_eq!(xa_load(&mut xa, 64), p);
+            assert_eq!(xa_load(&mut xa, 127), p);
+
+            let mut split = xas_init(&mut xa, 0);
+            xas_set_order(&mut split, 0, 2);
+            xas_split_alloc(&mut split, p, 7, bindings::GFP_KERNEL);
+            assert_eq!(xas_error(&split), 0);
+            assert!(!split.xa_alloc.is_null());
+            rust_helper_ferrix_xarray_lock(&mut xa);
+            xas_split(&mut split, p, 7);
+            rust_helper_ferrix_xarray_unlock(&mut xa);
+            assert_eq!(xas_error(&split), 0);
+            assert!(split.xa_alloc.is_null());
+            assert_eq!(xa_get_order(&mut xa, 0), 2);
+            assert_eq!(xa_load(&mut xa, 0), p);
+            assert_eq!(xa_load(&mut xa, 3), p);
+            assert_eq!(xa_load(&mut xa, 127), p);
+            bindings::xa_destroy(&mut xa);
+
+            let mut xa2: bindings::xarray = core::mem::zeroed();
+            init_xa(&mut xa2);
+            let p2 = 0x11000usize as *mut c_void;
+            assert!(store_order(&mut xa2, 0, 6, p2, bindings::GFP_KERNEL).is_null());
+            assert_eq!(xa_get_order(&mut xa2, 0), 6);
+
+            let mut try_split = xas_init(&mut xa2, 0);
+            xas_set_order(&mut try_split, 0, 5);
+            assert_eq!(xas_try_split_min_order(0), 0);
+            assert_eq!(xas_try_split_min_order(6), 5);
+            assert_eq!(xas_try_split_min_order(7), 6);
+            rust_helper_ferrix_xarray_lock(&mut xa2);
+            xas_try_split(&mut try_split, p2, 6);
+            rust_helper_ferrix_xarray_unlock(&mut xa2);
+            assert_eq!(xas_error(&try_split), 0);
+            assert!(try_split.xa_alloc.is_null());
+            assert_eq!(xa_get_order(&mut xa2, 0), 5);
+            assert_eq!(xa_load(&mut xa2, 0), p2);
+            assert_eq!(xa_load(&mut xa2, 31), p2);
+            assert_eq!(xa_load(&mut xa2, 63), p2);
+            bindings::xa_destroy(&mut xa2);
         }
     }
 }

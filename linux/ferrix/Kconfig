@@ -78,17 +78,17 @@ config FERRIX_RUST_LIST_SORT
 	  Default is N, which keeps the original C implementation.
 
 config FERRIX_RUST_XARRAY
-	bool "Rust implementation of lib/xarray.c (stage 4A store/create/nomem)"
+	bool "Rust implementation of lib/xarray.c"
 	depends on XARRAY_MULTI
 	help
-	  Use FERRIX's Rust implementation of the migrated XArray public
-	  and core helpers. Through stage 3B this covers load/find/erase/
-	  marks/order/delete-node, store/cmpxchg/insert/alloc/alloc_cyclic/
-	  find_after/extract, xas_load/marks/pause/prev/next/xa_get_mark,
-	  and xas_find/xas_find_marked/xas_find_conflict. Stage 4A adds
-	  xas_store, xas_create_range, xas_destroy and xas_nomem with the
-	  supporting node create/expand/shrink/free bookkeeping. Remaining
-	  split/range/destroy internals stay in lib/xarray.c; with
+	  Use FERRIX's Rust implementation of the complete XArray API
+	  instead of lib/xarray.c. All 41 exported symbols are provided,
+	  including load/find/erase/marks/order/delete-node,
+	  store/cmpxchg/insert/alloc/alloc_cyclic/find_after/extract,
+	  the xas_load/marks/pause/prev/next/find* helpers, and
+	  xas_store/xas_create_range/xas_destroy/xas_nomem/split/
+	  xa_store_range/xa_destroy. When enabled, lib/xarray.o is not
+	  built; radix-tree.c remains a separate C implementation. With
 	  CONFIG_FERRIX_RUST_XARRAY disabled the original C code is used
 	  unchanged.
 

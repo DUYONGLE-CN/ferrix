@@ -122,5 +122,8 @@
 | 2026-12-24 | `linux/lib/xarray.c` | 阶段 4A 增加 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住 `xas_destroy`、`xas_nomem`、`xas_create_range`、`xas_store` 及已无 C 调用者的 `xas_squash_marks`、`xas_set_offset`、`xas_shrink`、`xas_delete_node`、`update_node` 静态 helper | R1-20：XArray 写入/创建/释放主路径迁移到 Rust |
 | 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加阶段 4A Rust 实现（`xas_store`/`xas_create_range`/`xas_destroy`/`xas_nomem`，以及节点 alloc/update/expand/shrink/delete/free、marks squash 与 range 创建逻辑）及新增 KUnit 用例 | R1-20：XArray store/create/range/nomem Rust 化 |
 | 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加 `node_rcu_free`/`node_call_rcu` C helper（RCU 释放与 node->array 标记）及 `xas_destroy`/`xas_nomem`/`xas_create_range`/`xas_store` 导出 | R1-20：保持节点生命周期语义与原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_XARRAY=y` 时不再把 `xarray.o` 加入 `lib-y`，完全由 Rust 目标提供 XArray 实现 | R1-21：XArray 全量 Rust 化后跳过原 C 对象 |
+| 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加最后 6 个导出符号 `xas_split_alloc`、`xas_split`、`xas_try_split_min_order`、`xas_try_split`、`xa_store_range`、`xa_destroy`，以及 split node/marks 初始化、range 状态设置与 irqsave 锁封装；新增 split/try_split KUnit 用例 | R1-21：XArray 41/41 导出符号全部 Rust 化 |
+| 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加最后 6 个符号导出，以及 `xa_lock_irqsave`/`xa_unlock_irqrestore` 和 `WARN_ON*` C helper | R1-21：保持完整导出 ABI 与锁/诊断语义 |
 
 其余上游文件当前保持不变。
