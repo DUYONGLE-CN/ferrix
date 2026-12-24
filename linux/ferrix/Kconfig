@@ -90,6 +90,23 @@ config FERRIX_RUST_RADIX_TREE
 
 	  Default is N.
 
+config FERRIX_RUST_CHECK_SIGNATURE
+	bool "Rust implementation of lib/check_signature.c"
+	select CHECK_SIGNATURE
+	help
+	  Use FERRIX's Rust implementation of check_signature() instead of
+	  lib/check_signature.c. The exported symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
+config FERRIX_RUST_MEMCAT_P
+	bool "Rust implementation of lib/memcat_p.c"
+	help
+	  Use FERRIX's Rust implementation of __memcat_p() instead of
+	  lib/memcat_p.c. The exported symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_MIN_HEAP
 	bool "Rust implementation of lib/min_heap.c"
 	select MIN_HEAP

@@ -39,8 +39,13 @@ lib-y := string.o vsprintf.o cmdline.o \
 	 flex_proportions.o ratelimit.o \
 	 is_single_threaded.o plist.o decompress.o kobject_uevent.o \
 	 earlycpio.o seq_buf.o \
-	 nmi_backtrace.o win_minmax.o memcat_p.o \
+	 nmi_backtrace.o win_minmax.o \
 	 buildid.o objpool.o iomem_copy.o sys_info.o
+# FERRIX: allow Rust replacement of memcat_p.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_MEMCAT_P),y)
+lib-y += memcat_p.o
+endif
+
 # FERRIX: allow Rust replacement of argv_split.o (modified 2026-12-24)
 ifneq ($(CONFIG_FERRIX_RUST_ARGV_SPLIT),y)
 lib-y += argv_split.o
@@ -193,7 +198,10 @@ obj-y += math/ crc/ crypto/ tests/ vdso/ raid/
 
 obj-$(CONFIG_GENERIC_IOMAP) += iomap.o
 obj-$(CONFIG_HAS_IOMEM) += iomap_copy.o devres.o
+# FERRIX: allow Rust replacement of check_signature.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_CHECK_SIGNATURE),y)
 obj-$(CONFIG_CHECK_SIGNATURE) += check_signature.o
+endif
 obj-$(CONFIG_DEBUG_LOCKING_API_SELFTESTS) += locking-selftest.o
 
 obj-$(CONFIG_GENERIC_CPU_CACHE_MAINTENANCE) += cache_maint.o

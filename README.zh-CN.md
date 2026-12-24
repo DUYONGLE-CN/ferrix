@@ -29,7 +29,7 @@ English version: [`README.md`](README.md)
 - `lib/bcd.c`、`lib/memweight.c`、`lib/ctype.c`、`lib/rbtree.c`、`lib/sort.c`、
   `lib/list_sort.c`、`lib/string_helpers.c`、`lib/bitmap.c`、`lib/bitmap-str.c`、`lib/hexdump.c`、`lib/dec_and_lock.c`、`lib/bitrev.c`、`lib/argv_split.c`、`lib/bsearch.c`、`lib/hweight.c`、`lib/idr.c` 与 `lib/find_bit.c` 的 Rust 替换实现，通过 Kconfig 选择、带 KUnit 测试
   （默认仍为 C；`lib/bitrev.c`/`lib/hweight.c` 仅在对应通用配置下生效）。
-  另 `lib/xarray.c` 在启用 `FERRIX_RUST_XARRAY` 时由 Rust 完整替换：全部 41/41 个导出符号已 Rust 化且跳过 `lib/xarray.o`（KUnit `ferrix_xarray` 7/7）；`lib/radix-tree.c` 在启用 `FERRIX_RUST_RADIX_TREE` 时也由 Rust 完整替换（节点预加载、legacy radix-tree API、tags/迭代器和 IDR 依赖路径，跳过 `lib/radix-tree.o`，KUnit `ferrix_radix_tree` 3/3）；`lib/min_heap.c` 在启用 `FERRIX_RUST_MIN_HEAP` 时由 Rust 替换（10 个 `__min_heap_*` 操作，跳过 `lib/min_heap.o`，KUnit `ferrix_min_heap` 3/3）。
+  另 `lib/xarray.c` 在启用 `FERRIX_RUST_XARRAY` 时由 Rust 完整替换：全部 41/41 个导出符号已 Rust 化且跳过 `lib/xarray.o`（KUnit `ferrix_xarray` 7/7）；`lib/radix-tree.c` 在启用 `FERRIX_RUST_RADIX_TREE` 时也由 Rust 完整替换（节点预加载、legacy radix-tree API、tags/迭代器和 IDR 依赖路径，跳过 `lib/radix-tree.o`，KUnit `ferrix_radix_tree` 3/3）；`lib/min_heap.c` 在启用 `FERRIX_RUST_MIN_HEAP` 时由 Rust 替换（10 个 `__min_heap_*` 操作，跳过 `lib/min_heap.o`，KUnit `ferrix_min_heap` 3/3）；`lib/memcat_p.c` 与 `lib/check_signature.c` 分别由 `FERRIX_RUST_MEMCAT_P`/`FERRIX_RUST_CHECK_SIGNATURE` 切换（KUnit `ferrix_memcat_p` 2/2、`ferrix_check_signature` 2/2）。
 - 最小 `rust/kernel` virtio 抽象与 `virtio-rng` 探针驱动。
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
 - 通过 blk-mq 注册为 `/dev/vda` 的 Rust `virtio-blk` 驱动，支持同步读写；其上的

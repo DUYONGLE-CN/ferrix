@@ -133,5 +133,10 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_MIN_HEAP`（默认 N，select `MIN_HEAP`）并编译 `ferrix_min_heap.o`、`min_heap_exports.o` | R1-23：min-heap Rust/C 二选一 |
 | 2026-12-24 | `linux/ferrix/ferrix_min_heap.rs` | 新增 `lib/min_heap.c` 的 Rust 实现（`__min_heap_init/peek/full/sift_down/sift_up/heapify_all/pop/pop_push/push/del`、元素交换与预分配存储布局）与 KUnit `ferrix_min_heap` | R1-23：min-heap 算法与 ABI Rust 化 |
 | 2026-12-24 | `linux/ferrix/min_heap_exports.c` | 导出 10 个 `__min_heap_*` 符号 | R1-23：保持 min-heap 导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_MEMCAT_P=y` 时跳过 `memcat_p.o`；`CONFIG_FERRIX_RUST_CHECK_SIGNATURE=y` 时跳过 `check_signature.o` | R1-24：memcat_p 与 check_signature 的 Rust 替换对象切换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_MEMCAT_P`、`FERRIX_RUST_CHECK_SIGNATURE`（默认 N，后者 select `CHECK_SIGNATURE`）及对应对象/导出 shim | R1-24：两项 leaf lib 的二选一配置 |
+| 2026-12-24 | `linux/ferrix/ferrix_memcat_p.rs` | 新增 `__memcat_p` 的 Rust 实现与 KUnit `ferrix_memcat_p` | R1-24：NULL 终止指针数组合并 Rust 化 |
+| 2026-12-24 | `linux/ferrix/ferrix_check_signature.rs` | 新增 `check_signature` 的 Rust 实现与 KUnit `ferrix_check_signature` | R1-24：MMIO 签名字节比较 Rust 化 |
+| 2026-12-24 | `linux/ferrix/memcat_p_exports.c`、`check_signature_exports.c` | 导出 `__memcat_p`/`check_signature`，并提供 `readb` C helper | R1-24：保持导出 ABI 与 MMIO 访问语义 |
 
 其余上游文件当前保持不变。

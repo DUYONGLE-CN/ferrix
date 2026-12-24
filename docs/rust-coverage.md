@@ -31,6 +31,8 @@
 | `FERRIX_RUST_XARRAY` | `lib/xarray.c` | 已替换（默认 C） | 全部 41/41 个导出符号 Rust 化（load/find/erase/marks/order/delete-node、store/cmpxchg/insert/alloc/extract、xas_load/marks/pause/prev/next/find*、xas_store/create_range/destroy/nomem、xas_split*/try_split*、xa_store_range/xa_destroy）；启用时跳过 `lib/xarray.o`；KUnit `ferrix_xarray` 7/7（含跨 chunk create_range、nomem/destroy 与 split/try_split）双架构通过；全量 QEMU 回归通过 |
 | `FERRIX_RUST_RADIX_TREE` | `lib/radix-tree.c` | 已替换（默认 C） | 完整 legacy radix-tree API Rust 化：节点缓存/RCU 释放/每 CPU 预加载、插入/查找/槽查找/替换/删除、三个 tag 操作、迭代器与 chunk/gang lookup、`idr_preload`/`idr_get_free`/`idr_destroy`/`idr_*` 依赖 helper、`radix_tree_init`；启用时跳过 `lib/radix-tree.o`；KUnit `ferrix_radix_tree` 3/3（插入/查找/删除、tags 与 gang lookup、preload 往返）双架构通过，且 Rust IDR 的 `ferrix_idr` 4/4 经由 `idr_get_free`/`radix_tree_*` 路径通过 |
 | `FERRIX_RUST_MIN_HEAP` | `lib/min_heap.c` | 已替换（默认 C，select `MIN_HEAP`） | 10 个 `__min_heap_*` 导出全部 Rust 化（初始化、peek/full、sift down/up、heapify_all、push/pop/pop_push/del 及自定义 less/swp 回调）；启用时跳过 `lib/min_heap.o`；KUnit `ferrix_min_heap` 3/3（push/pop 顺序、删除/替换与自定义 swap、预分配存储与 heapify）双架构通过 |
+| `FERRIX_RUST_MEMCAT_P` | `lib/memcat_p.c` | 已替换（默认 C） | `__memcat_p` Rust 实现（NULL 终止指针数组合并、溢出检查/`__kmalloc_noprof` 分配与终止符）；启用时跳过 `lib/memcat_p.o`；KUnit `ferrix_memcat_p` 2/2（合并顺序、空数组组合）双架构通过 |
+| `FERRIX_RUST_CHECK_SIGNATURE` | `lib/check_signature.c` | 已替换（默认 C，select `CHECK_SIGNATURE`） | `check_signature` Rust 实现（`readb` 比较、长度 0/前缀/不匹配语义），C shim仅提供 readb helper；启用时跳过 `lib/check_signature.o`；KUnit `ferrix_check_signature` 2/2（匹配/不匹配/前缀、零长度/NUL 字节）双架构通过 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 
