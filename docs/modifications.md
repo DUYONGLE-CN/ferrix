@@ -86,5 +86,13 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_HEXDUMP`（默认 N）并编译 `ferrix_hexdump.o`、`hexdump_exports.o` | R1-10：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_hexdump.rs` | 新增 `lib/hexdump.c` 的 Rust 实现（`hex_asc`/`hex_asc_upper`、`hex_to_bin`、`hex2bin`、`bin2hex`、`hex_dump_to_buffer`、`print_hex_dump`）与 KUnit `ferrix_hexdump` | R1-10：十六进制转换与十六进制转储 Rust 化 |
 | 2026-12-24 | `linux/ferrix/hexdump_exports.c` | 导出原 `lib/hexdump.c` 全部导出数据/函数符号 | R1-10：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_DEC_AND_LOCK=y` 时跳过 C `dec_and_lock.o` | R1-11：`lib/dec_and_lock.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_DEC_AND_LOCK`（默认 N）并编译 `ferrix_dec_and_lock.o`、`dec_and_lock_exports.o` | R1-11：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_dec_and_lock.rs` | 新增 `lib/dec_and_lock.c` 的 Rust 实现（spinlock/raw_spinlock 的 dec-and-lock 与 irqsave 变体）与 KUnit `ferrix_dec_and_lock` | R1-11：原子递减加锁辅助 Rust 化 |
+| 2026-12-24 | `linux/ferrix/dec_and_lock_exports.c` | 导出原 `lib/dec_and_lock.c` 全部符号，并提供 atomics/spinlock C helper | R1-11：保持原导出 ABI 与锁语义 |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_BITREV=y` 时跳过 C `bitrev.o`（保留 `GENERIC_BITREVERSE` 依赖） | R1-12：`lib/bitrev.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BITREV`（默认 N，依赖 `GENERIC_BITREVERSE`）并编译 `ferrix_bitrev.o`、`bitrev_exports.o` | R1-12：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_bitrev.rs` | 新增编译期生成的 `byte_rev_table[256]` Rust 表与 KUnit `ferrix_bitrev` | R1-12：字节反转查找表 Rust 化 |
+| 2026-12-24 | `linux/ferrix/bitrev_exports.c` | 导出 `byte_rev_table`（GPL） | R1-12：保持原导出 ABI |
 
 其余上游文件当前保持不变。

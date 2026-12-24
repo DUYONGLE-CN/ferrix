@@ -38,9 +38,13 @@ lib-y := string.o vsprintf.o cmdline.o \
 	 maple_tree.o extable.o irq_regs.o argv_split.o \
 	 flex_proportions.o ratelimit.o \
 	 is_single_threaded.o plist.o decompress.o kobject_uevent.o \
-	 earlycpio.o seq_buf.o dec_and_lock.o \
+	 earlycpio.o seq_buf.o \
 	 nmi_backtrace.o win_minmax.o memcat_p.o \
 	 buildid.o objpool.o iomem_copy.o sys_info.o
+# FERRIX: allow Rust replacement of dec_and_lock.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_DEC_AND_LOCK),y)
+lib-y += dec_and_lock.o
+endif
 # FERRIX: allow Rust replacement of idr.o (modified 2026-12-24)
 ifneq ($(CONFIG_FERRIX_RUST_IDR),y)
 lib-y += idr.o
@@ -192,7 +196,10 @@ obj-$(CONFIG_DEBUG_PREEMPT) += smp_processor_id.o
 obj-$(CONFIG_LIST_HARDENED) += list_debug.o
 obj-$(CONFIG_DEBUG_OBJECTS) += debugobjects.o
 
+# FERRIX: allow Rust replacement of bitrev.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_BITREV),y)
 obj-$(CONFIG_GENERIC_BITREVERSE) += bitrev.o
+endif
 obj-$(CONFIG_LINEAR_RANGES) += linear_ranges.o
 obj-$(CONFIG_PACKING)	+= packing.o
 obj-$(CONFIG_PACKING_KUNIT_TEST) += packing_test.o

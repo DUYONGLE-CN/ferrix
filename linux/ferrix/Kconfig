@@ -77,6 +77,24 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_BITREV
+	bool "Rust implementation of lib/bitrev.c"
+	depends on GENERIC_BITREVERSE
+	help
+	  Use FERRIX's Rust implementation of the byte bit-reversal
+	  lookup table instead of lib/bitrev.c.
+
+	  Default is N, which keeps the original C implementation.
+
+config FERRIX_RUST_DEC_AND_LOCK
+	bool "Rust implementation of lib/dec_and_lock.c"
+	help
+	  Use FERRIX's Rust implementation of the atomic
+	  decrement-and-lock helpers instead of lib/dec_and_lock.c.
+	  The exported symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_HEXDUMP
 	bool "Rust implementation of lib/hexdump.c"
 	help
