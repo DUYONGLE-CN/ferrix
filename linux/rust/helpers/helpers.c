@@ -98,6 +98,7 @@
 #include "serdev.c"
 #include "signal.c"
 #include "slab.c"
+#include "sort.c"
 #include "spinlock.c"
 #include "string.c"
 #include "srcu.c"

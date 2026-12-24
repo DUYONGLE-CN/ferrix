@@ -26,6 +26,7 @@ check_log() {
         "# ferrix_bcd: pass:2 fail:0 skip:0 total:2"
         "# ferrix_memweight: pass:2 fail:0 skip:0 total:2"
         "# ferrix_rbtree: pass:3 fail:0 skip:0 total:3"
+        "# ferrix_sort: pass:3 fail:0 skip:0 total:3"
         "FERRIX-ABI-TEST: PASS"
         "FERRIX-NET: udhcpc rc=0"
         "FERRIX-NET: ping 10.0.2.2 rc=0"

@@ -61,7 +61,11 @@ CONTEXT_ANALYSIS_rhashtable.o := y
 ifneq ($(CONFIG_FERRIX_RUST_BCD),y)
 obj-y += bcd.o
 endif
-obj-y += sort.o parser.o debug_locks.o random32.o \
+# FERRIX: allow Rust replacement of sort.o
+ifneq ($(CONFIG_FERRIX_RUST_SORT),y)
+obj-y += sort.o
+endif
+obj-y += parser.o debug_locks.o random32.o \
 	 bust_spinlocks.o kasprintf.o bitmap.o scatterlist.o \
 	 list_sort.o uuid.o iov_iter.o clz_ctz.o \
 	 bsearch.o find_bit.o llist.o lwq.o kfifo.o \

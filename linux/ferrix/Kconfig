@@ -51,6 +51,15 @@ config FERRIX_RUST_RBTREE
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_SORT
+	bool "Rust implementation of lib/sort.c"
+	help
+	  Use FERRIX's Rust implementation of the kernel sort helpers
+	  (sort, sort_r, and their nonatomic variants) instead of
+	  lib/sort.c. Callback signatures remain identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_VIRTIO_NET
 	bool "FERRIX Rust virtio-net driver"
 	depends on VIRTIO

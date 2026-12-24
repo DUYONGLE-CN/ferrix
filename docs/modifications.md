@@ -49,5 +49,10 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_RBTREE`（默认 N）并编译 `ferrix_rbtree.o`、`rbtree_exports.o` | R1-01：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_rbtree.rs` | 新增 `lib/rbtree.c` 的 Rust 实现（插入/删除/遍历/替换/RCU/linked）与 KUnit `ferrix_rbtree` | R1-01：核心数据结构 Rust 化 |
 | 2026-12-24 | `linux/ferrix/rbtree_exports.c` | 导出 `rb_insert_color`/`rb_erase`/`__rb_insert_augmented`/`__rb_erase_color`/遍历与替换符号 | R1-01：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_SORT=y` 时跳过 C `sort.o` | R1-02：`lib/sort.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/rust/helpers/sort.c`、`helpers.c` | 新增 `cond_resched` helper 并纳入 helpers 编译 | R1-02：atomic/nonatomic 调度语义 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_SORT`（默认 N）并编译 `ferrix_sort.o`、`sort_exports.o` | R1-02：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_sort.rs` | 新增 `sort`/`sort_r`/`sort_nonatomic`/`sort_r_nonatomic` Rust 实现与 KUnit `ferrix_sort` | R1-02：核心排序算法 Rust 化 |
+| 2026-12-24 | `linux/ferrix/sort_exports.c` | 导出四个 sort 接口符号 | R1-02：保持原导出 ABI |
 
 其余上游文件当前保持不变。
