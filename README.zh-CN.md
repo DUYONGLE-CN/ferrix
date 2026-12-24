@@ -74,6 +74,11 @@ English version: [`README.md`](README.md)
 - `linux/` 保留 Linux 7.4.0 上游代码的原始许可证与版权声明；见 `COPYING`、`LICENSE`、`LICENSES/`。
 - 上游归属与修改记录见 [`ATTRIBUTION.md`](ATTRIBUTION.md)。
 
+## 发布
+
+首个实验性 v0.1 产物与验证说明见 [`docs/release-v0.1.md`](docs/release-v0.1.md)。
+这些是用于 QEMU/VMware 的测试镜像，不是生产发行版。
+
 ## 参与贡献
 
 这是一个学习和研究性质的项目，欢迎反馈、纠正和小范围改动。请先阅读 [`CONTRIBUTING.md`](CONTRIBUTING.md)（DCO 签署，不收 CLA）。如果发现兼容性、许可证或归属问题，请直接开 issue——我们更愿意修好，而不是争论。

@@ -82,6 +82,12 @@ All current experiments are run under QEMU; see `docs/baseline.md` and
 - See [`ATTRIBUTION.md`](ATTRIBUTION.md) for upstream attribution and a record of
   modifications.
 
+## Releases
+
+The first experimental v0.1 artifacts and their verification notes are described
+in [`docs/release-v0.1.md`](docs/release-v0.1.md). They are test images for
+QEMU/VMware, not production releases.
+
 ## Contributing
 
 This is a learning and research project. Feedback, corrections, and small focused
