@@ -90,6 +90,16 @@ config FERRIX_RUST_RADIX_TREE
 
 	  Default is N.
 
+config FERRIX_RUST_MIN_HEAP
+	bool "Rust implementation of lib/min_heap.c"
+	select MIN_HEAP
+	help
+	  Use FERRIX's Rust implementation of the min-heap operations
+	  instead of lib/min_heap.c. When enabled, lib/min_heap.o is not
+	  built and the exported __min_heap_* ABI is preserved.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_XARRAY
 	bool "Rust implementation of lib/xarray.c"
 	depends on XARRAY_MULTI

@@ -129,5 +129,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_RADIX_TREE`（默认 N）并编译 `ferrix_radix_tree.o`、`radix_tree_exports.o` | R1-22：radix-tree Rust/C 二选一 |
 | 2026-12-24 | `linux/ferrix/ferrix_radix_tree.rs` | 新增 `lib/radix-tree.c` 的完整 Rust 实现（节点 cache/RCU 释放/每 CPU 预加载、节点分配与 root 扩展、插入/查找/替换/删除、tags、迭代器/chunk 遍历/gang lookup、`radix_tree_init`、`idr_preload`/`idr_get_free`/`idr_destroy`）与 KUnit `ferrix_radix_tree` | R1-22：legacy radix-tree/IDR 依赖路径 Rust 化 |
 | 2026-12-24 | `linux/ferrix/radix_tree_exports.c` | 定义并导出 per-CPU `radix_tree_preloads` 与 `radix_tree_node_cachep`，提供 slab/RCU/per-CPU/local_lock/GFP/WARN/cpuhp/init C helper，并导出 20 个原 radix-tree 符号 | R1-22：保持 radix-tree 导出 ABI、per-CPU 预加载与节点缓存语义 |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_MIN_HEAP=y` 时不再把 `min_heap.o` 加入 `lib-y` | R1-23：min-heap 全量 Rust 化并跳过原 C 对象 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_MIN_HEAP`（默认 N，select `MIN_HEAP`）并编译 `ferrix_min_heap.o`、`min_heap_exports.o` | R1-23：min-heap Rust/C 二选一 |
+| 2026-12-24 | `linux/ferrix/ferrix_min_heap.rs` | 新增 `lib/min_heap.c` 的 Rust 实现（`__min_heap_init/peek/full/sift_down/sift_up/heapify_all/pop/pop_push/push/del`、元素交换与预分配存储布局）与 KUnit `ferrix_min_heap` | R1-23：min-heap 算法与 ABI Rust 化 |
+| 2026-12-24 | `linux/ferrix/min_heap_exports.c` | 导出 10 个 `__min_heap_*` 符号 | R1-23：保持 min-heap 导出 ABI |
 
 其余上游文件当前保持不变。

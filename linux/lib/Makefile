@@ -75,7 +75,10 @@ endif
 lib-$(CONFIG_UNION_FIND) += union_find.o
 lib-$(CONFIG_PRINTK) += dump_stack.o
 lib-$(CONFIG_SMP) += cpumask.o
+# FERRIX: allow Rust replacement of min_heap.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_MIN_HEAP),y)
 lib-$(CONFIG_MIN_HEAP) += min_heap.o
+endif
 
 lib-y	+= kobject.o klist.o
 obj-y	+= lockref.o

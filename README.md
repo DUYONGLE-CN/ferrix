@@ -39,6 +39,9 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   `lib/radix-tree.c` is also replaced when `FERRIX_RUST_RADIX_TREE` is enabled,
   covering the legacy radix-tree API, node preloading, tags/iterators and the
   IDR helper paths (`lib/radix-tree.o` is skipped; KUnit `ferrix_radix_tree` 3/3).
+  `lib/min_heap.c` follows the same C/Rust toggle via `FERRIX_RUST_MIN_HEAP`
+  (10 exported `__min_heap_*` operations; `lib/min_heap.o` skipped; KUnit
+  `ferrix_min_heap` 3/3).
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
 - Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous
