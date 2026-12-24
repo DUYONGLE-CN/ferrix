@@ -15,13 +15,30 @@ const XA_ZERO_ENTRY: usize = (257usize << 2) | 2;
 const XA_RETRY_ENTRY: usize = (256usize << 2) | 2;
 const XA_CHUNK_SHIFT: u32 = 6;
 const XA_CHUNK_SIZE: u32 = 1 << XA_CHUNK_SHIFT;
+const XA_FLAGS_TRACK_FREE: bindings::gfp_t = 4;
+const XA_FLAGS_ALLOC_WRAPPED: bindings::gfp_t = 16;
+const XA_FLAGS_ACCOUNT: bindings::gfp_t = 32;
+const __GFP_ACCOUNT_U32: bindings::gfp_t = 1 << 22;
+const __GFP_DIRECT_RECLAIM_U32: bindings::gfp_t = 1 << 10;
 
 unsafe extern "C" {
     fn rust_helper_ferrix_xarray_lock(xa: *mut bindings::xarray);
     fn rust_helper_ferrix_xarray_unlock(xa: *mut bindings::xarray);
+    fn rust_helper_ferrix_xarray_lock_type(
+        xa: *mut bindings::xarray,
+        lock_type: c_uint,
+    );
+    fn rust_helper_ferrix_xarray_unlock_type(
+        xa: *mut bindings::xarray,
+        lock_type: c_uint,
+    );
     fn rust_helper_ferrix_xarray_rcu_read_lock();
     fn rust_helper_ferrix_xarray_rcu_read_unlock();
     fn rust_helper_ferrix_xarray_init_flags(xa: *mut bindings::xarray, flags: bindings::gfp_t);
+    fn rust_helper_ferrix_xarray_node_alloc(
+        lru: *mut bindings::list_lru,
+        gfp: bindings::gfp_t,
+    ) -> *mut bindings::xa_node;
 }
 
 #[inline]
@@ -107,6 +124,102 @@ fn xas_retry(xas: &mut bindings::xa_state, entry: *mut c_void) -> bool {
     }
     xas.xa_node = XAS_RESTART;
     true
+}
+
+#[inline]
+fn is_advanced(entry: *const c_void) -> bool {
+    is_internal(entry) && (entry as usize) <= XA_RETRY_ENTRY
+}
+
+#[inline]
+fn track_free(xa: *const bindings::xarray) -> bool {
+    (unsafe { (*xa).xa_flags } & XA_FLAGS_TRACK_FREE) != 0
+}
+
+#[inline]
+fn xa_error(err: c_int) -> *mut c_void {
+    ((((err as isize) as usize) << 2) | 2) as *mut c_void
+}
+
+#[inline]
+fn xas_set_err(xas: &mut bindings::xa_state, err: c_int) {
+    xas.xa_node = xa_error(err) as *mut bindings::xa_node;
+}
+
+#[inline]
+fn xas_invalid(xas: &bindings::xa_state) -> bool {
+    ((xas.xa_node as usize) & 3) != 0
+}
+
+#[inline]
+fn xas_sibling(xas: &bindings::xa_state) -> bool {
+    let node = xas.xa_node;
+    if node.is_null() {
+        return false;
+    }
+    let shift = unsafe { (*node).shift } as u32;
+    let mask = (XA_CHUNK_SIZE as usize)
+        .wrapping_shl(shift)
+        .wrapping_sub(1);
+    (xas.xa_index & mask) > ((xas.xa_offset as usize).wrapping_shl(shift))
+}
+
+unsafe fn __xas_nomem(xas: &mut bindings::xa_state, mut gfp: bindings::gfp_t) -> bool {
+    unsafe {
+        if xas_error(xas) != -(bindings::ENOMEM as c_int) {
+            bindings::xas_destroy(xas);
+            return false;
+        }
+        if ((*xas.xa).xa_flags & XA_FLAGS_ACCOUNT) != 0 {
+            gfp |= __GFP_ACCOUNT_U32;
+        }
+        let lock_type = (*xas.xa).xa_flags & 3;
+        if (gfp & __GFP_DIRECT_RECLAIM_U32) != 0 {
+            rust_helper_ferrix_xarray_unlock_type(xas.xa, lock_type);
+            xas.xa_alloc = rust_helper_ferrix_xarray_node_alloc(xas.xa_lru, gfp);
+            rust_helper_ferrix_xarray_lock_type(xas.xa, lock_type);
+        } else {
+            xas.xa_alloc = rust_helper_ferrix_xarray_node_alloc(xas.xa_lru, gfp);
+        }
+        if xas.xa_alloc.is_null() {
+            return false;
+        }
+        (*xas.xa_alloc).parent = core::ptr::null_mut();
+        xas.xa_node = XAS_RESTART;
+        true
+    }
+}
+
+unsafe fn __xa_cmpxchg_raw(
+    xa: *mut bindings::xarray,
+    index: c_ulong,
+    old: *mut c_void,
+    entry: *mut c_void,
+    gfp: bindings::gfp_t,
+) -> *mut c_void {
+    unsafe {
+        let mut xas = xas_init(xa, index);
+        let mut curr;
+
+        if is_advanced(entry) {
+            return xa_error(-(bindings::EINVAL as c_int));
+        }
+
+        loop {
+            curr = load_locked(&mut xas);
+            if curr == old {
+                bindings::xas_store(&mut xas, entry);
+                if track_free(xa) && !entry.is_null() && curr.is_null() {
+                    bindings::xas_clear_mark(&xas as *const bindings::xa_state, 0);
+                }
+            }
+            if !__xas_nomem(&mut xas, gfp) {
+                break;
+            }
+        }
+
+        xas_result(&mut xas, curr)
+    }
 }
 
 unsafe fn load_locked(xas: &mut bindings::xa_state) -> *mut c_void {
@@ -310,6 +423,259 @@ pub extern "C" fn xa_delete_node(
     }
 }
 
+/// Store an entry while holding the xa_lock.
+#[no_mangle]
+pub extern "C" fn __xa_store(
+    xa: *mut bindings::xarray,
+    index: c_ulong,
+    mut entry: *mut c_void,
+    gfp: bindings::gfp_t,
+) -> *mut c_void {
+    unsafe {
+        let mut xas = xas_init(xa, index);
+        let mut curr;
+
+        if is_advanced(entry) {
+            return xa_error(-(bindings::EINVAL as c_int));
+        }
+        if track_free(xa) && entry.is_null() {
+            entry = XA_ZERO_ENTRY as *mut c_void;
+        }
+
+        loop {
+            curr = bindings::xas_store(&mut xas, entry);
+            if track_free(xa) {
+                bindings::xas_clear_mark(&xas as *const bindings::xa_state, 0);
+            }
+            if !__xas_nomem(&mut xas, gfp) {
+                break;
+            }
+        }
+
+        xas_result(&mut xas, zero_to_null(curr))
+    }
+}
+
+/// Store an entry in an XArray.
+#[no_mangle]
+pub extern "C" fn xa_store(
+    xa: *mut bindings::xarray,
+    index: c_ulong,
+    entry: *mut c_void,
+    gfp: bindings::gfp_t,
+) -> *mut c_void {
+    unsafe {
+        rust_helper_ferrix_xarray_lock(xa);
+        let curr = __xa_store(xa, index, entry, gfp);
+        rust_helper_ferrix_xarray_unlock(xa);
+        curr
+    }
+}
+
+/// Conditionally replace an entry while holding the xa_lock.
+#[no_mangle]
+pub extern "C" fn __xa_cmpxchg(
+    xa: *mut bindings::xarray,
+    index: c_ulong,
+    old: *mut c_void,
+    entry: *mut c_void,
+    gfp: bindings::gfp_t,
+) -> *mut c_void {
+    unsafe { zero_to_null(__xa_cmpxchg_raw(xa, index, old, entry, gfp)) }
+}
+
+/// Insert an entry if no entry is present (locked).
+#[no_mangle]
+pub extern "C" fn __xa_insert(
+    xa: *mut bindings::xarray,
+    index: c_ulong,
+    mut entry: *mut c_void,
+    gfp: bindings::gfp_t,
+) -> c_int {
+    unsafe {
+        if entry.is_null() {
+            entry = XA_ZERO_ENTRY as *mut c_void;
+        }
+        let curr = __xa_cmpxchg_raw(xa, index, core::ptr::null_mut(), entry, gfp);
+        let errno = xa_err(curr);
+        if errno != 0 {
+            return errno;
+        }
+        if !curr.is_null() {
+            -(bindings::EBUSY as c_int)
+        } else {
+            0
+        }
+    }
+}
+
+/// Find the next matching entry strictly after an index.
+#[no_mangle]
+pub extern "C" fn xa_find_after(
+    xa: *mut bindings::xarray,
+    indexp: *mut c_ulong,
+    max: c_ulong,
+    filter: bindings::xa_mark_t,
+) -> *mut c_void {
+    unsafe {
+        let mut xas = xas_init(xa, (*indexp).wrapping_add(1));
+        if xas.xa_index == 0 {
+            return core::ptr::null_mut();
+        }
+
+        let mut entry;
+        rust_helper_ferrix_xarray_rcu_read_lock();
+        loop {
+            let cur = if filter < bindings::XA_MAX_MARKS {
+                bindings::xas_find_marked(&mut xas, max, filter)
+            } else {
+                bindings::xas_find(&mut xas, max)
+            };
+            entry = cur;
+            if xas_invalid(&xas) {
+                break;
+            }
+            if xas_sibling(&xas) {
+                continue;
+            }
+            if !xas_retry(&mut xas, cur) {
+                break;
+            }
+        }
+        rust_helper_ferrix_xarray_rcu_read_unlock();
+
+        if !entry.is_null() {
+            *indexp = xas.xa_index;
+        }
+        entry
+    }
+}
+
+/// Copy up to n matching entries from an XArray.
+#[no_mangle]
+pub extern "C" fn xa_extract(
+    xa: *mut bindings::xarray,
+    dst: *mut *mut c_void,
+    start: c_ulong,
+    max: c_ulong,
+    n: c_uint,
+    filter: bindings::xa_mark_t,
+) -> c_uint {
+    unsafe {
+        if n == 0 {
+            return 0;
+        }
+
+        let mut xas = xas_init(xa, start);
+        let marked = filter < bindings::XA_MAX_MARKS;
+        let mut i = 0u32;
+
+        rust_helper_ferrix_xarray_rcu_read_lock();
+        let mut entry = if marked {
+            bindings::xas_find_marked(&mut xas, max, filter)
+        } else {
+            bindings::xas_find(&mut xas, max)
+        };
+        while !entry.is_null() && i < n {
+            if !xas_retry(&mut xas, entry) {
+                *dst.add(i as usize) = entry;
+                i += 1;
+                if i == n {
+                    break;
+                }
+            }
+            entry = if marked {
+                bindings::xas_find_marked(&mut xas, max, filter)
+            } else {
+                bindings::xas_find(&mut xas, max)
+            };
+        }
+        rust_helper_ferrix_xarray_rcu_read_unlock();
+
+        i
+    }
+}
+
+/// Allocate a free ID and store its entry (locked).
+#[no_mangle]
+pub extern "C" fn __xa_alloc(
+    xa: *mut bindings::xarray,
+    id: *mut u32,
+    mut entry: *mut c_void,
+    limit: bindings::xa_limit,
+    gfp: bindings::gfp_t,
+) -> c_int {
+    unsafe {
+        let mut xas = xas_init(xa, 0);
+
+        if is_advanced(entry) {
+            return -(bindings::EINVAL as c_int);
+        }
+        if !track_free(xa) {
+            return -(bindings::EINVAL as c_int);
+        }
+        if entry.is_null() {
+            entry = XA_ZERO_ENTRY as *mut c_void;
+        }
+
+        loop {
+            xas.xa_index = limit.min as c_ulong;
+            bindings::xas_find_marked(&mut xas, limit.max as c_ulong, 0);
+            if xas.xa_node == XAS_RESTART {
+                xas_set_err(&mut xas, -(bindings::EBUSY as c_int));
+            } else {
+                *id = xas.xa_index as u32;
+            }
+            bindings::xas_store(&mut xas, entry);
+            bindings::xas_clear_mark(&xas as *const bindings::xa_state, 0);
+            if !__xas_nomem(&mut xas, gfp) {
+                break;
+            }
+        }
+
+        xas_error(&xas)
+    }
+}
+
+/// Cyclically allocate a free ID and store its entry (locked).
+#[no_mangle]
+pub extern "C" fn __xa_alloc_cyclic(
+    xa: *mut bindings::xarray,
+    id: *mut u32,
+    entry: *mut c_void,
+    mut limit: bindings::xa_limit,
+    next: *mut u32,
+    gfp: bindings::gfp_t,
+) -> c_int {
+    unsafe {
+        let min = limit.min;
+        if *next > limit.min {
+            limit.min = *next;
+        }
+        let mut ret = __xa_alloc(xa, id, entry, limit, gfp);
+        if (((*xa).xa_flags & XA_FLAGS_ALLOC_WRAPPED) != 0) && ret == 0 {
+            (*xa).xa_flags &= !XA_FLAGS_ALLOC_WRAPPED;
+            ret = 1;
+        }
+
+        if ret < 0 && limit.min > min {
+            limit.min = min;
+            ret = __xa_alloc(xa, id, entry, limit, gfp);
+            if ret == 0 {
+                ret = 1;
+            }
+        }
+
+        if ret >= 0 {
+            *next = (*id).wrapping_add(1);
+            if *next == 0 {
+                (*xa).xa_flags |= XA_FLAGS_ALLOC_WRAPPED;
+            }
+        }
+        ret
+    }
+}
+
 #[kunit_tests(ferrix_xarray)]
 mod tests {
     #![allow(unused_unsafe)]
@@ -317,8 +683,12 @@ mod tests {
     use super::*;
 
     fn init_xa(xa: &mut bindings::xarray) {
+        init_xa_flags(xa, 0);
+    }
+
+    fn init_xa_flags(xa: &mut bindings::xarray, flags: bindings::gfp_t) {
         unsafe {
-            rust_helper_ferrix_xarray_init_flags(xa, 0);
+            rust_helper_ferrix_xarray_init_flags(xa, flags);
         }
     }
 
@@ -398,6 +768,124 @@ mod tests {
             .is_null());
             assert_eq!(xa_get_order(&mut xa, 16), 2);
             assert_eq!(xa_load(&mut xa, 18), p5);
+            bindings::xa_destroy(&mut xa);
+        }
+    }
+
+    #[test]
+    fn xarray_store_cmpxchg_insert() {
+        unsafe {
+            let mut xa: bindings::xarray = core::mem::zeroed();
+            init_xa(&mut xa);
+
+            let p1 = 0x6000usize as *mut c_void;
+            let p2 = 0x7000usize as *mut c_void;
+            let p3 = 0x8000usize as *mut c_void;
+            let p4 = 0x9000usize as *mut c_void;
+
+            assert!(xa_store(&mut xa, 3, p1, bindings::GFP_KERNEL).is_null());
+            assert_eq!(xa_store(&mut xa, 3, p2, bindings::GFP_KERNEL), p1);
+            assert_eq!(xa_load(&mut xa, 3), p2);
+
+            assert_eq!(
+                __xa_cmpxchg(&mut xa, 3, p2, p3, bindings::GFP_KERNEL),
+                p2
+            );
+            assert_eq!(xa_load(&mut xa, 3), p3);
+            assert_eq!(
+                __xa_cmpxchg(&mut xa, 3, p2, p4, bindings::GFP_KERNEL),
+                p3
+            );
+            assert_eq!(xa_load(&mut xa, 3), p3);
+
+            assert_eq!(__xa_insert(&mut xa, 4, p4, bindings::GFP_KERNEL), 0);
+            assert_eq!(
+                __xa_insert(&mut xa, 4, p1, bindings::GFP_KERNEL),
+                -(bindings::EBUSY as c_int)
+            );
+            assert_eq!(xa_load(&mut xa, 4), p4);
+            assert_eq!(xa_erase(&mut xa, 4), p4);
+            bindings::xa_destroy(&mut xa);
+        }
+    }
+
+    #[test]
+    fn xarray_alloc_find_after_extract() {
+        unsafe {
+            let mut xa: bindings::xarray = core::mem::zeroed();
+            init_xa_flags(&mut xa, bindings::XA_FLAGS_ALLOC);
+
+            let p0 = 0xa000usize as *mut c_void;
+            let p1 = 0xb000usize as *mut c_void;
+            let p2 = 0xc000usize as *mut c_void;
+            let p3 = 0xd000usize as *mut c_void;
+
+            let limit = bindings::xa_limit { min: 0, max: 10 };
+            let mut id = 99u32;
+            assert_eq!(
+                __xa_alloc(&mut xa, &mut id, p0, limit, bindings::GFP_KERNEL),
+                0
+            );
+            assert_eq!(id, 0);
+            assert_eq!(
+                __xa_alloc(&mut xa, &mut id, p1, limit, bindings::GFP_KERNEL),
+                0
+            );
+            assert_eq!(id, 1);
+            assert_eq!(
+                __xa_alloc(&mut xa, &mut id, p2, limit, bindings::GFP_KERNEL),
+                0
+            );
+            assert_eq!(id, 2);
+
+            let mut next = 11u32;
+            assert_eq!(
+                __xa_alloc_cyclic(
+                    &mut xa,
+                    &mut id,
+                    p3,
+                    limit,
+                    &mut next,
+                    bindings::GFP_KERNEL
+                ),
+                1
+            );
+            assert_eq!(id, 3);
+            assert_eq!(next, 4);
+
+            xa_set_mark(&mut xa, 0, 1);
+
+            let mut idx = 0;
+            assert_eq!(
+                xa_find_after(
+                    &mut xa,
+                    &mut idx,
+                    20,
+                    bindings::XA_PRESENT
+                ),
+                p1
+            );
+            assert_eq!(idx, 1);
+
+            let mut dst = [core::ptr::null_mut::<c_void>(); 8];
+            let n = xa_extract(
+                &mut xa,
+                dst.as_mut_ptr(),
+                0,
+                10,
+                8,
+                bindings::XA_PRESENT,
+            );
+            assert_eq!(n, 4);
+            assert_eq!(dst[0], p0);
+            assert_eq!(dst[1], p1);
+            assert_eq!(dst[2], p2);
+            assert_eq!(dst[3], p3);
+
+            let mut marked = [core::ptr::null_mut::<c_void>(); 8];
+            let n = xa_extract(&mut xa, marked.as_mut_ptr(), 0, 10, 8, 1);
+            assert_eq!(n, 1);
+            assert_eq!(marked[0], p0);
             bindings::xa_destroy(&mut xa);
         }
     }

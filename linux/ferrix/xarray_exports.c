@@ -6,13 +6,19 @@
 
 #include <linux/export.h>
 #include <linux/rcupdate.h>
+#include <linux/slab.h>
 #include <linux/xarray.h>
+
+extern struct kmem_cache *radix_tree_node_cachep;
 
 void rust_helper_ferrix_xarray_lock(struct xarray *xa);
 void rust_helper_ferrix_xarray_unlock(struct xarray *xa);
+void rust_helper_ferrix_xarray_lock_type(struct xarray *xa, unsigned int lock_type);
+void rust_helper_ferrix_xarray_unlock_type(struct xarray *xa, unsigned int lock_type);
 void rust_helper_ferrix_xarray_rcu_read_lock(void);
 void rust_helper_ferrix_xarray_rcu_read_unlock(void);
 void rust_helper_ferrix_xarray_init_flags(struct xarray *xa, gfp_t flags);
+void *rust_helper_ferrix_xarray_node_alloc(struct list_lru *lru, gfp_t gfp);
 
 void rust_helper_ferrix_xarray_lock(struct xarray *xa)
 {
@@ -22,6 +28,31 @@ void rust_helper_ferrix_xarray_lock(struct xarray *xa)
 void rust_helper_ferrix_xarray_unlock(struct xarray *xa)
 {
 	xa_unlock(xa);
+}
+
+void rust_helper_ferrix_xarray_lock_type(struct xarray *xa, unsigned int lock_type)
+{
+	if (lock_type == XA_LOCK_IRQ)
+		xa_lock_irq(xa);
+	else if (lock_type == XA_LOCK_BH)
+		xa_lock_bh(xa);
+	else
+		xa_lock(xa);
+}
+
+void rust_helper_ferrix_xarray_unlock_type(struct xarray *xa, unsigned int lock_type)
+{
+	if (lock_type == XA_LOCK_IRQ)
+		xa_unlock_irq(xa);
+	else if (lock_type == XA_LOCK_BH)
+		xa_unlock_bh(xa);
+	else
+		xa_unlock(xa);
+}
+
+void *rust_helper_ferrix_xarray_node_alloc(struct list_lru *lru, gfp_t gfp)
+{
+	return kmem_cache_alloc_lru(radix_tree_node_cachep, lru, gfp);
 }
 
 void rust_helper_ferrix_xarray_rcu_read_lock(void)
@@ -50,3 +81,11 @@ EXPORT_SYMBOL(xa_find);
 EXPORT_SYMBOL_GPL(xas_get_order);
 EXPORT_SYMBOL(xa_get_order);
 EXPORT_SYMBOL_GPL(xa_delete_node);
+EXPORT_SYMBOL(__xa_store);
+EXPORT_SYMBOL(xa_store);
+EXPORT_SYMBOL(__xa_cmpxchg);
+EXPORT_SYMBOL(__xa_insert);
+EXPORT_SYMBOL(__xa_alloc);
+EXPORT_SYMBOL(__xa_alloc_cyclic);
+EXPORT_SYMBOL(xa_find_after);
+EXPORT_SYMBOL(xa_extract);

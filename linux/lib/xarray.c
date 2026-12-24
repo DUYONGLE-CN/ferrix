@@ -325,6 +325,7 @@ EXPORT_SYMBOL_GPL(xas_nomem);
  *
  * Return: true if memory was needed, and was successfully allocated.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static bool __xas_nomem(struct xa_state *xas, gfp_t gfp)
 	__must_hold(xas->xa->xa_lock)
 {
@@ -350,6 +351,7 @@ static bool __xas_nomem(struct xa_state *xas, gfp_t gfp)
 	xas->xa_node = XAS_RESTART;
 	return true;
 }
+#endif
 
 static void xas_update(struct xa_state *xas, struct xa_node *node)
 {
@@ -1701,6 +1703,7 @@ EXPORT_SYMBOL(xa_erase);
  * release and reacquire xa_lock if @gfp flags permit.
  * Return: The old entry at this index or xa_err() if an error happened.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *__xa_store(struct xarray *xa, unsigned long index, void *entry, gfp_t gfp)
 {
 	XA_STATE(xas, xa, index);
@@ -1720,6 +1723,7 @@ void *__xa_store(struct xarray *xa, unsigned long index, void *entry, gfp_t gfp)
 	return xas_result(&xas, xa_zero_to_null(curr));
 }
 EXPORT_SYMBOL(__xa_store);
+#endif
 
 /**
  * xa_store() - Store this entry in the XArray.
@@ -1738,6 +1742,7 @@ EXPORT_SYMBOL(__xa_store);
  * cannot be stored in an XArray, or xa_err(-ENOMEM) if memory allocation
  * failed.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xa_store(struct xarray *xa, unsigned long index, void *entry, gfp_t gfp)
 {
 	void *curr;
@@ -1749,9 +1754,12 @@ void *xa_store(struct xarray *xa, unsigned long index, void *entry, gfp_t gfp)
 	return curr;
 }
 EXPORT_SYMBOL(xa_store);
+#endif
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static inline void *__xa_cmpxchg_raw(struct xarray *xa, unsigned long index,
 			void *old, void *entry, gfp_t gfp);
+#endif
 
 /**
  * __xa_cmpxchg() - Conditionally replace an entry in the XArray.
@@ -1772,13 +1780,16 @@ static inline void *__xa_cmpxchg_raw(struct xarray *xa, unsigned long index,
  * release and reacquire xa_lock if @gfp flags permit.
  * Return: The old value at this index or xa_err() if an error happened.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *__xa_cmpxchg(struct xarray *xa, unsigned long index,
 			void *old, void *entry, gfp_t gfp)
 {
 	return xa_zero_to_null(__xa_cmpxchg_raw(xa, index, old, entry, gfp));
 }
 EXPORT_SYMBOL(__xa_cmpxchg);
+#endif
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static inline void *__xa_cmpxchg_raw(struct xarray *xa, unsigned long index,
 			void *old, void *entry, gfp_t gfp)
 {
@@ -1799,6 +1810,7 @@ static inline void *__xa_cmpxchg_raw(struct xarray *xa, unsigned long index,
 
 	return xas_result(&xas, curr);
 }
+#endif
 
 /**
  * __xa_insert() - Store this entry in the XArray if no entry is present.
@@ -1816,6 +1828,7 @@ static inline void *__xa_cmpxchg_raw(struct xarray *xa, unsigned long index,
  * Return: 0 if the store succeeded.  -EBUSY if another entry was present.
  * -ENOMEM if memory could not be allocated.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 int __xa_insert(struct xarray *xa, unsigned long index, void *entry, gfp_t gfp)
 {
 	void *curr;
@@ -1830,6 +1843,7 @@ int __xa_insert(struct xarray *xa, unsigned long index, void *entry, gfp_t gfp)
 	return (curr != NULL) ? -EBUSY : 0;
 }
 EXPORT_SYMBOL(__xa_insert);
+#endif
 
 #ifdef CONFIG_XARRAY_MULTI
 static void xas_set_range(struct xa_state *xas, unsigned long first,
@@ -1998,6 +2012,7 @@ EXPORT_SYMBOL(xa_get_order);
  * Return: 0 on success, -ENOMEM if memory could not be allocated or
  * -EBUSY if there are no free entries in @limit.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 int __xa_alloc(struct xarray *xa, u32 *id, void *entry,
 		struct xa_limit limit, gfp_t gfp)
 {
@@ -2025,6 +2040,7 @@ int __xa_alloc(struct xarray *xa, u32 *id, void *entry,
 	return xas_error(&xas);
 }
 EXPORT_SYMBOL(__xa_alloc);
+#endif
 
 /**
  * __xa_alloc_cyclic() - Find somewhere to store this entry in the XArray.
@@ -2050,6 +2066,7 @@ EXPORT_SYMBOL(__xa_alloc);
  * allocation succeeded after wrapping, -ENOMEM if memory could not be
  * allocated or -EBUSY if there are no free entries in @limit.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 int __xa_alloc_cyclic(struct xarray *xa, u32 *id, void *entry,
 		struct xa_limit limit, u32 *next, gfp_t gfp)
 {
@@ -2078,6 +2095,7 @@ int __xa_alloc_cyclic(struct xarray *xa, u32 *id, void *entry,
 	return ret;
 }
 EXPORT_SYMBOL(__xa_alloc_cyclic);
+#endif
 
 /**
  * __xa_set_mark() - Set this mark on this entry while locked.
@@ -2233,6 +2251,7 @@ void *xa_find(struct xarray *xa, unsigned long *indexp,
 EXPORT_SYMBOL(xa_find);
 #endif
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static bool xas_sibling(struct xa_state *xas)
 {
 	struct xa_node *node = xas->xa_node;
@@ -2244,6 +2263,7 @@ static bool xas_sibling(struct xa_state *xas)
 	return (xas->xa_index & mask) >
 		((unsigned long)xas->xa_offset << node->shift);
 }
+#endif
 
 /**
  * xa_find_after() - Search the XArray for a present entry.
@@ -2262,6 +2282,7 @@ static bool xas_sibling(struct xa_state *xas)
  * Context: Any context.  Takes and releases the RCU lock.
  * Return: The pointer, if found, otherwise %NULL.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xa_find_after(struct xarray *xa, unsigned long *indexp,
 			unsigned long max, xa_mark_t filter)
 {
@@ -2292,7 +2313,9 @@ void *xa_find_after(struct xarray *xa, unsigned long *indexp,
 	return entry;
 }
 EXPORT_SYMBOL(xa_find_after);
+#endif
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static unsigned int xas_extract_present(struct xa_state *xas, void **dst,
 			unsigned long max, unsigned int n)
 {
@@ -2330,6 +2353,7 @@ static unsigned int xas_extract_marked(struct xa_state *xas, void **dst,
 
 	return i;
 }
+#endif
 
 /**
  * xa_extract() - Copy selected entries from the XArray into a normal array.
@@ -2359,6 +2383,7 @@ static unsigned int xas_extract_marked(struct xa_state *xas, void **dst,
  * Context: Any context.  Takes and releases the RCU lock.
  * Return: The number of entries copied.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 unsigned int xa_extract(struct xarray *xa, void **dst, unsigned long start,
 			unsigned long max, unsigned int n, xa_mark_t filter)
 {
@@ -2372,6 +2397,7 @@ unsigned int xa_extract(struct xarray *xa, void **dst, unsigned long start,
 	return xas_extract_present(&xas, dst, max, n);
 }
 EXPORT_SYMBOL(xa_extract);
+#endif
 
 /**
  * xa_delete_node() - Private interface for workingset code.

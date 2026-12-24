@@ -28,7 +28,7 @@
 | `FERRIX_RUST_ARGV_SPLIT` | `lib/argv_split.c` | 已替换（默认 C） | KUnit `ferrix_argv_split` 2/2（空白/制表符/换行拆分、空输入、NULL 终止、`argv_free`），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_BSEARCH` | `lib/bsearch.c` | 已替换（默认 C） | KUnit `ferrix_bsearch` 2/2（i32 查找命中/未命中、i64 边界与空数组），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_HWEIGHT` | `lib/hweight.c` | 已替换（默认 C，依赖 `GENERIC_HWEIGHT`） | KUnit `ferrix_hweight` 2/2（8/16 位掩码高位忽略、32/64 位典型值），aarch64 通过；x86_64 使用架构 `hweight.S`，原 C 文件不构建 |
-| `FERRIX_RUST_XARRAY`（阶段 1/4） | `lib/xarray.c` | **部分替换进行中**（默认 C；低层 `xas_*` 仍 C） | 已迁移 11/41 导出符号：`xa_load`、`__xa_erase`、`xa_erase`、`__xa_set_mark`、`__xa_clear_mark`、`xa_set_mark`、`xa_clear_mark`、`xa_find`、`xas_get_order`、`xa_get_order`、`xa_delete_node`；KUnit `ferrix_xarray` 2/2（load/find/erase、marks、order、多索引 range）双架构通过；剩余 30 个导出符号与 `xas_*` 核心待后续阶段 |
+| `FERRIX_RUST_XARRAY`（阶段 2/4） | `lib/xarray.c` | **部分替换进行中**（默认 C；低层 xas_* 仍 C） | 已迁移 19/41 导出符号：阶段 1 的 11 个 + `__xa_store`、`xa_store`、`__xa_cmpxchg`、`__xa_insert`、`__xa_alloc`、`__xa_alloc_cyclic`、`xa_find_after`、`xa_extract`；KUnit `ferrix_xarray` 4/4（新增 store/cmpxchg/insert 与 IDA 风格 alloc/cyclic/find_after/extract 测试）双架构通过；剩余 22 个导出符号与 `xas_*` 核心/节点释放/split/destroy 待后续阶段 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 

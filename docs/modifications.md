@@ -110,5 +110,8 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_XARRAY`（默认 N，依赖 `XARRAY_MULTI`）并编译 `ferrix_xarray.o`、`xarray_exports.o`；不跳过 C `xarray.o`（低层 `xas_*` 仍由 C 提供） | R1-16：XArray 阶段 1/4 二选一 |
 | 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 新增 XArray 阶段 1 Rust 实现（load/find/erase/marks/order/delete-node）与 KUnit `ferrix_xarray` | R1-16：XArray 公共 wrapper Rust 化 |
 | 2026-12-24 | `linux/ferrix/xarray_exports.c` | 导出阶段 1 迁移符号，并提供 xa lock/unlock、RCU、xa_init_flags C helper | R1-16：保持导出 ABI 与锁/RCU/初始化语义 |
+| 2026-12-24 | `linux/lib/xarray.c` | 阶段 2/4 增加 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住 `__xas_nomem`、`__xa_store`、`xa_store`、`__xa_cmpxchg`、`__xa_cmpxchg_raw`、`__xa_insert`、`__xa_alloc`、`__xa_alloc_cyclic`、`xas_sibling`、`xas_extract_present/marked`、`xa_find_after`、`xa_extract` 及导出 | R1-17：XArray 存储/分配/提取包装 API 迁移到 Rust |
+| 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加阶段 2 Rust 实现（`__xa_store`/`xa_store`/`__xa_cmpxchg`/`__xa_insert`/`__xa_alloc`/`__xa_alloc_cyclic`/`xa_find_after`/`xa_extract`、Rust 侧 `__xas_nomem` 重试与节点分配、xas_sibling/extract 逻辑）及新增 KUnit 用例 | R1-17：XArray 阶段 2 迁移 |
+| 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加 lock_type/unlock_type、node_alloc C helper 与阶段 2 导出符号 | R1-17：保持锁类型与节点缓存语义 |
 
 其余上游文件当前保持不变。
