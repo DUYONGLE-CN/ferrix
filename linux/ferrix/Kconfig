@@ -45,17 +45,22 @@ config FERRIX_RUST_MEMWEIGHT
 config FERRIX_RUST_VIRTIO_NET
 	bool "FERRIX Rust virtio-net driver"
 	depends on VIRTIO
+	depends on NET
 	help
-	  Minimal FERRIX Rust virtio-net driver. It creates the RX/TX queues,
-	  reads the MAC address and sends one ARP request to validate the Rust
-	  virtqueue network TX path. Full netdev integration is not included
-	  yet.
+	  FERRIX Rust virtio-net driver. It registers an Ethernet net_device,
+	  uses a delayed work item to poll the RX queue, and sends frames
+	  synchronously over the TX queue. When enabled, the C virtio_net
+	  driver is not built.
+
+	  This is an experimental driver without NAPI, checksum offloads,
+	  or DHCP/SSH integration yet.
 
 	  If unsure, say N.
 
 config FERRIX_RUST_VIRTIO_BLK
 	bool "FERRIX Rust virtio-blk driver"
 	depends on VIRTIO
+	depends on BLOCK
 	help
 	  FERRIX Rust virtio-blk driver. It creates the request queue,
 	  registers a blk-mq gendisk as /dev/vda, and serves synchronous

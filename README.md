@@ -32,8 +32,10 @@ The following was tested on QEMU `x86_64` and `aarch64`:
 - Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous
   read/write; ext4 filesystems on it can be mounted read-write and used as a
   `switch_root` root via the initramfs.
-- Minimal Rust `virtio-net` probe that reads the MAC address and sends an ARP
-  request over a QEMU virtio-net device (verified with QEMU `filter-dump`).
+- Rust `virtio-net` driver that registers an Ethernet net_device (`eth0`) and passes
+  ping traffic using a delayed-work RX poll and a synchronous TX path (verified
+  with QEMU user networking).
+  (The earlier raw ARP TX probe is preserved in the history and logs.)
 
 Exact commands, kernel build numbers, and logs are in [`docs/baseline.md`](docs/baseline.md) and [`docs/v0.1.md`](docs/v0.1.md).
 

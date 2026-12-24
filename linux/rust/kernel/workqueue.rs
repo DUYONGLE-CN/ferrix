@@ -709,6 +709,13 @@ impl<T: ?Sized, const ID: u64> DelayedWork<T, ID> {
         })
     }
 
+    /// Cancel this delayed work item and wait for a running instance to finish.
+    #[inline]
+    pub fn cancel_sync(&self) -> bool {
+        // SAFETY: `self` is pinned and `dwork` is a valid initialized delayed_work.
+        unsafe { bindings::cancel_delayed_work_sync(self.dwork.get()) }
+    }
+
     /// Get a pointer to the inner `delayed_work`.
     ///
     /// # Safety

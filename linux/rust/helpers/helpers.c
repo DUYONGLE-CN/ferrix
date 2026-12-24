@@ -77,6 +77,7 @@
 #include "math.c"
 #include "mm.c"
 #include "mutex.c"
+#include "net.c"
 #include "net/genetlink.c"
 #include "of.c"
 #include "page.c"

@@ -46,6 +46,18 @@ if [ "$ROOT_IS_VDA" = 0 ] && /bin/busybox grep -q 'ferrix.root=/dev/vda' /proc/c
     log_msg "FERRIX v0.1: switch_root to /dev/vda failed"
 fi
 
+# Network smoke path: append ferrix.net.test=1 (QEMU user net: gateway 10.0.2.2).
+if /bin/busybox grep -q 'ferrix.net.test=1' /proc/cmdline 2>/dev/null; then
+    log_msg "FERRIX-NET: configuring eth0"
+    /bin/busybox ip link set eth0 up 2>/dev/null || /bin/busybox ifconfig eth0 up 2>/dev/null || true
+    /bin/busybox ip addr add 10.0.2.15/24 dev eth0 2>/dev/null || /bin/busybox ifconfig eth0 10.0.2.15 netmask 255.255.255.0 2>/dev/null || true
+    /bin/busybox ip route add default via 10.0.2.2 2>/dev/null || /bin/busybox route add default gw 10.0.2.2 2>/dev/null || true
+    log_msg "FERRIX-NET: eth0 address 10.0.2.15/24, ping 10.0.2.2"
+    /bin/busybox ping -c 1 -W 3 10.0.2.2
+    PING_RC=$?
+    log_msg "FERRIX-NET: ping 10.0.2.2 rc=$PING_RC"
+fi
+
 # Automated smoke path: append ferrix.test=1 to the kernel command line.
 if /bin/busybox grep -q 'ferrix.test=1' /proc/cmdline 2>/dev/null; then
     if [ "$ROOT_IS_VDA" = 0 ]; then
