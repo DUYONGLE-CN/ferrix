@@ -90,6 +90,15 @@ config FERRIX_RUST_RADIX_TREE
 
 	  Default is N.
 
+config FERRIX_RUST_UUID
+	bool "Rust implementation of lib/uuid.c"
+	help
+	  Use FERRIX's Rust implementation of the UUID/GUID helpers
+	  (null values, random generation, validation and parsing) instead
+	  of lib/uuid.c. The exported symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_CHECK_SIGNATURE
 	bool "Rust implementation of lib/check_signature.c"
 	select CHECK_SIGNATURE

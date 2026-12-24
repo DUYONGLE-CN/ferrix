@@ -33,6 +33,7 @@
 | `FERRIX_RUST_MIN_HEAP` | `lib/min_heap.c` | 已替换（默认 C，select `MIN_HEAP`） | 10 个 `__min_heap_*` 导出全部 Rust 化（初始化、peek/full、sift down/up、heapify_all、push/pop/pop_push/del 及自定义 less/swp 回调）；启用时跳过 `lib/min_heap.o`；KUnit `ferrix_min_heap` 3/3（push/pop 顺序、删除/替换与自定义 swap、预分配存储与 heapify）双架构通过 |
 | `FERRIX_RUST_MEMCAT_P` | `lib/memcat_p.c` | 已替换（默认 C） | `__memcat_p` Rust 实现（NULL 终止指针数组合并、溢出检查/`__kmalloc_noprof` 分配与终止符）；启用时跳过 `lib/memcat_p.o`；KUnit `ferrix_memcat_p` 2/2（合并顺序、空数组组合）双架构通过 |
 | `FERRIX_RUST_CHECK_SIGNATURE` | `lib/check_signature.c` | 已替换（默认 C，select `CHECK_SIGNATURE`） | `check_signature` Rust 实现（`readb` 比较、长度 0/前缀/不匹配语义），C shim仅提供 readb helper；启用时跳过 `lib/check_signature.o`；KUnit `ferrix_check_signature` 2/2（匹配/不匹配/前缀、零长度/NUL 字节）双架构通过 |
+| `FERRIX_RUST_UUID` | `lib/uuid.c` | 已替换（默认 C） | `guid_null`/`uuid_null`/`guid_index`/`uuid_index` 全局符号与 `generate_random_uuid`/`generate_random_guid`/`guid_gen`/`uuid_gen`/`uuid_is_valid`/`guid_parse`/`uuid_parse` 全部 Rust 化；启用时跳过 `lib/uuid.o`；KUnit `ferrix_uuid` 2/2（格式校验/UUID/GUID 解析字节序、随机生成 version-4/variant 与 null 值）双架构通过；`lib/vsprintf` 的 UUID/GUID 格式化继续通过 `uuid_index`/`guid_index` 使用 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 

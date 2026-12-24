@@ -138,5 +138,9 @@
 | 2026-12-24 | `linux/ferrix/ferrix_memcat_p.rs` | 新增 `__memcat_p` 的 Rust 实现与 KUnit `ferrix_memcat_p` | R1-24：NULL 终止指针数组合并 Rust 化 |
 | 2026-12-24 | `linux/ferrix/ferrix_check_signature.rs` | 新增 `check_signature` 的 Rust 实现与 KUnit `ferrix_check_signature` | R1-24：MMIO 签名字节比较 Rust 化 |
 | 2026-12-24 | `linux/ferrix/memcat_p_exports.c`、`check_signature_exports.c` | 导出 `__memcat_p`/`check_signature`，并提供 `readb` C helper | R1-24：保持导出 ABI 与 MMIO 访问语义 |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_UUID=y` 时不再把 `uuid.o` 加入 `lib-y` | R1-25：UUID/GUID 辅助 Rust 化并跳过原 C 对象 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_UUID`（默认 N）并编译 `ferrix_uuid.o`、`uuid_exports.o` | R1-25：UUID/GUID Rust/C 二选一 |
+| 2026-12-24 | `linux/ferrix/ferrix_uuid.rs` | 新增 `lib/uuid.c` 的 Rust 实现（null/index 全局符号、随机 UUID/GUID 生成、格式校验与解析）与 KUnit `ferrix_uuid` | R1-25：UUID/GUID 辅助全量 Rust 化 |
+| 2026-12-24 | `linux/ferrix/uuid_exports.c` | 导出原 9 个 UUID/GUID 符号与对应 GPL 属性 | R1-25：保持 UUID/GUID 导出 ABI |
 
 其余上游文件当前保持不变。

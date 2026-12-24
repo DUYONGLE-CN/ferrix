@@ -44,6 +44,8 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   `ferrix_min_heap` 3/3). `lib/memcat_p.c` and `lib/check_signature.c` have
   Rust toggles `FERRIX_RUST_MEMCAT_P`/`FERRIX_RUST_CHECK_SIGNATURE`
   (KUnit `ferrix_memcat_p` 2/2, `ferrix_check_signature` 2/2).
+  `lib/uuid.c` is replaced via `FERRIX_RUST_UUID` (UUID/GUID generation,
+  validation and parsing; `lib/uuid.o` skipped; KUnit `ferrix_uuid` 2/2).
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
 - Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous

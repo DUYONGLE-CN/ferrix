@@ -19,6 +19,7 @@ obj-$(CONFIG_FERRIX_RUST_BITREV) += ferrix_bitrev.o bitrev_exports.o
 obj-$(CONFIG_FERRIX_RUST_ARGV_SPLIT) += ferrix_argv_split.o argv_split_exports.o
 obj-$(CONFIG_FERRIX_RUST_BSEARCH) += ferrix_bsearch.o bsearch_exports.o
 obj-$(CONFIG_FERRIX_RUST_HWEIGHT) += ferrix_hweight.o hweight_exports.o
+obj-$(CONFIG_FERRIX_RUST_UUID) += ferrix_uuid.o uuid_exports.o
 obj-$(CONFIG_FERRIX_RUST_CHECK_SIGNATURE) += ferrix_check_signature.o check_signature_exports.o
 obj-$(CONFIG_FERRIX_RUST_MEMCAT_P) += ferrix_memcat_p.o memcat_p_exports.o
 obj-$(CONFIG_FERRIX_RUST_MIN_HEAP) += ferrix_min_heap.o min_heap_exports.o
