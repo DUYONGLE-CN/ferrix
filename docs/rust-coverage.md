@@ -17,13 +17,14 @@
 | `FERRIX_RUST_RBTREE` | `lib/rbtree.c` | 已替换（默认 C） | KUnit `ferrix_rbtree` 3/3（随机 512 节点插入/删除不变量、遍历、`rb_replace_node*`、`rb_erase_linked`），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_SORT` | `lib/sort.c` | 已替换（默认 C） | KUnit `ferrix_sort` 3/3（1/2/4 字节元素、默认与自定义 swap、`sort_r` priv、`sort*_nonatomic`），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_LIST_SORT` | `lib/list_sort.c` | 已替换（默认 C） | KUnit `ferrix_list_sort` 3/3（稳定排序/重复键保序、空/单节点、512 节点随机压力、环状/prev 链完整性），双架构；全量 QEMU 回归通过 |
+| `FERRIX_RUST_STRING_HELPERS` | `lib/string_helpers.c` | 已替换（默认 C，依赖 `!FORTIFY_SOURCE`） | KUnit `ferrix_string_helpers` 5/5（`string_get_size` 10/2 进制与截断长度、转义/反转义及字典、`parse_int_array`、空白/比较/匹配/替换/补齐、分配与字符串数组辅助），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 
 ## R1 后续候选（按此顺序）
 
-1. `lib/string_helpers.c`（字符串格式化/转义/解析）
-2. `lib/bitmap.c`、`lib/idr.c`、`lib/xarray.c` 等容器
+1. `lib/bitmap.c`
+2. `lib/idr.c`、`lib/xarray.c` 等容器
 
 ## R2 及以后候选
 

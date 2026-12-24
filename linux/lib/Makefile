@@ -83,7 +83,10 @@ obj-y += parser.o debug_locks.o random32.o \
 ifneq ($(CONFIG_FERRIX_RUST_MEMWEIGHT),y)
 obj-y += memweight.o
 endif
+# FERRIX: allow Rust replacement of string_helpers.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_STRING_HELPERS),y)
 obj-y += string_helpers.o
+endif
 obj-y += hexdump.o
 obj-$(CONFIG_TEST_HEXDUMP) += test_hexdump.o
 obj-y += kstrtox.o

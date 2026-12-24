@@ -8,6 +8,7 @@ obj-$(CONFIG_FERRIX_RUST_CTYPE) += ferrix_ctype.o ctype_exports.o
 obj-$(CONFIG_FERRIX_RUST_RBTREE) += ferrix_rbtree.o rbtree_exports.o
 obj-$(CONFIG_FERRIX_RUST_SORT) += ferrix_sort.o sort_exports.o
 obj-$(CONFIG_FERRIX_RUST_LIST_SORT) += ferrix_list_sort.o list_sort_exports.o
+obj-$(CONFIG_FERRIX_RUST_STRING_HELPERS) += ferrix_string_helpers.o string_helpers_exports.o
 obj-$(CONFIG_FERRIX_VIRTIO_PROBE) += ferrix_virtio_probe.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_CONSOLE) += ferrix_virtio_console.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_BLK) += ferrix_virtio_blk.o

@@ -62,5 +62,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_CTYPE`（默认 N）并编译 `ferrix_ctype.o`、`ctype_exports.o` | R1-04：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_ctype.rs` | 新增 `_ctype[]` Rust 常量表与 KUnit `ferrix_ctype` | R1-04：字符分类表 Rust 化 |
 | 2026-12-24 | `linux/ferrix/ctype_exports.c` | 导出 `_ctype` 符号 | R1-04：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_STRING_HELPERS=y` 时跳过 C `string_helpers.o` | R1-05：`lib/string_helpers.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_STRING_HELPERS`（默认 N，依赖 `!FORTIFY_SOURCE`）并编译 `ferrix_string_helpers.o`、`string_helpers_exports.o` | R1-05：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_string_helpers.rs` | 新增 `lib/string_helpers.c` 的 Rust 实现（`string_get_size`、`parse_int_array*`、`string_unescape`、`string_escape_mem`、引号/数组/去空白/比较/替换/补齐辅助）与 KUnit `ferrix_string_helpers` | R1-05：字符串辅助函数 Rust 化 |
+| 2026-12-24 | `linux/ferrix/string_helpers_exports.c` | 导出全部原 `lib/string_helpers.c` 导出符号（GPL/非 GPL 原样） | R1-05：保持原导出 ABI |
 
 其余上游文件当前保持不变。
