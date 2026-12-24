@@ -1615,6 +1615,7 @@ EXPORT_SYMBOL_GPL(xas_find_conflict);
  * Context: Any context.  Takes and releases the RCU lock.
  * Return: The entry at @index in @xa.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xa_load(struct xarray *xa, unsigned long index)
 {
 	XA_STATE(xas, xa, index);
@@ -1629,6 +1630,7 @@ void *xa_load(struct xarray *xa, unsigned long index)
 	return entry;
 }
 EXPORT_SYMBOL(xa_load);
+#endif
 
 static void *xas_result(struct xa_state *xas, void *curr)
 {
@@ -1649,12 +1651,14 @@ static void *xas_result(struct xa_state *xas, void *curr)
  * Context: Any context.  Expects xa_lock to be held on entry.
  * Return: The entry which used to be at this index.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *__xa_erase(struct xarray *xa, unsigned long index)
 {
 	XA_STATE(xas, xa, index);
 	return xas_result(&xas, xa_zero_to_null(xas_store(&xas, NULL)));
 }
 EXPORT_SYMBOL(__xa_erase);
+#endif
 
 /**
  * xa_erase() - Erase this entry from the XArray.
@@ -1668,6 +1672,7 @@ EXPORT_SYMBOL(__xa_erase);
  * Context: Any context.  Takes and releases the xa_lock.
  * Return: The entry which used to be at this index.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xa_erase(struct xarray *xa, unsigned long index)
 {
 	void *entry;
@@ -1679,6 +1684,7 @@ void *xa_erase(struct xarray *xa, unsigned long index)
 	return entry;
 }
 EXPORT_SYMBOL(xa_erase);
+#endif
 
 /**
  * __xa_store() - Store this entry in the XArray.
@@ -1920,6 +1926,7 @@ EXPORT_SYMBOL(xa_store_range);
  *
  * Return: A number between 0 and 63 indicating the order of the entry.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 int xas_get_order(struct xa_state *xas)
 {
 	int order = 0;
@@ -1943,6 +1950,7 @@ int xas_get_order(struct xa_state *xas)
 	return order;
 }
 EXPORT_SYMBOL_GPL(xas_get_order);
+#endif
 
 /**
  * xa_get_order() - Get the order of an entry.
@@ -1951,6 +1959,7 @@ EXPORT_SYMBOL_GPL(xas_get_order);
  *
  * Return: A number between 0 and 63 indicating the order of the entry.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 int xa_get_order(struct xarray *xa, unsigned long index)
 {
 	XA_STATE(xas, xa, index);
@@ -1966,6 +1975,7 @@ int xa_get_order(struct xarray *xa, unsigned long index)
 	return order;
 }
 EXPORT_SYMBOL(xa_get_order);
+#endif
 #endif /* CONFIG_XARRAY_MULTI */
 
 /**
@@ -2079,6 +2089,7 @@ EXPORT_SYMBOL(__xa_alloc_cyclic);
  *
  * Context: Any context.  Expects xa_lock to be held on entry.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void __xa_set_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 {
 	XA_STATE(xas, xa, index);
@@ -2088,6 +2099,7 @@ void __xa_set_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 		xas_set_mark(&xas, mark);
 }
 EXPORT_SYMBOL(__xa_set_mark);
+#endif
 
 /**
  * __xa_clear_mark() - Clear this mark on this entry while locked.
@@ -2097,6 +2109,7 @@ EXPORT_SYMBOL(__xa_set_mark);
  *
  * Context: Any context.  Expects xa_lock to be held on entry.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void __xa_clear_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 {
 	XA_STATE(xas, xa, index);
@@ -2106,6 +2119,7 @@ void __xa_clear_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 		xas_clear_mark(&xas, mark);
 }
 EXPORT_SYMBOL(__xa_clear_mark);
+#endif
 
 /**
  * xa_get_mark() - Inquire whether this mark is set on this entry.
@@ -2149,6 +2163,7 @@ EXPORT_SYMBOL(xa_get_mark);
  *
  * Context: Process context.  Takes and releases the xa_lock.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xa_set_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 {
 	xa_lock(xa);
@@ -2156,6 +2171,7 @@ void xa_set_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 	xa_unlock(xa);
 }
 EXPORT_SYMBOL(xa_set_mark);
+#endif
 
 /**
  * xa_clear_mark() - Clear this mark on this entry.
@@ -2167,6 +2183,7 @@ EXPORT_SYMBOL(xa_set_mark);
  *
  * Context: Process context.  Takes and releases the xa_lock.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xa_clear_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 {
 	xa_lock(xa);
@@ -2174,6 +2191,7 @@ void xa_clear_mark(struct xarray *xa, unsigned long index, xa_mark_t mark)
 	xa_unlock(xa);
 }
 EXPORT_SYMBOL(xa_clear_mark);
+#endif
 
 /**
  * xa_find() - Search the XArray for an entry.
@@ -2192,6 +2210,7 @@ EXPORT_SYMBOL(xa_clear_mark);
  * Context: Any context.  Takes and releases the RCU lock.
  * Return: The entry, if found, otherwise %NULL.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xa_find(struct xarray *xa, unsigned long *indexp,
 			unsigned long max, xa_mark_t filter)
 {
@@ -2212,6 +2231,7 @@ void *xa_find(struct xarray *xa, unsigned long *indexp,
 	return entry;
 }
 EXPORT_SYMBOL(xa_find);
+#endif
 
 static bool xas_sibling(struct xa_state *xas)
 {
@@ -2360,6 +2380,7 @@ EXPORT_SYMBOL(xa_extract);
  *
  * Context: xa_lock must be held on entry and will not be released.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xa_delete_node(struct xa_node *node, xa_update_node_t update)
 {
 	struct xa_state xas = {
@@ -2375,6 +2396,7 @@ void xa_delete_node(struct xa_node *node, xa_update_node_t update)
 	xas_store(&xas, NULL);
 }
 EXPORT_SYMBOL_GPL(xa_delete_node);	/* For the benefit of the test suite */
+#endif
 
 /**
  * xa_destroy() - Free all internal data structures.

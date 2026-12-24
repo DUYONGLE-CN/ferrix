@@ -106,5 +106,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_HWEIGHT`（默认 N，依赖 `GENERIC_HWEIGHT`）并编译 `ferrix_hweight.o`、`hweight_exports.o` | R1-15：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_hweight.rs` | 新增 `lib/hweight.c` 的 8/16/32/64 位软件 Hamming 权重实现与 KUnit `ferrix_hweight` | R1-15：软件 hweight Rust 化 |
 | 2026-12-24 | `linux/ferrix/hweight_exports.c` | 导出 4 个 `__sw_hweight*` 符号 | R1-15：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/xarray.c` | 用 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住阶段 1 已迁移函数（`xa_load`、`__xa_erase`、`xa_erase`、`__xa_set_mark`、`__xa_clear_mark`、`xa_set_mark`、`xa_clear_mark`、`xa_find`、`xas_get_order`、`xa_get_order`、`xa_delete_node`）及其 `EXPORT_SYMBOL` | R1-16：XArray 公共 API 分阶段 Rust 化，配置关闭时原 C 不变 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_XARRAY`（默认 N，依赖 `XARRAY_MULTI`）并编译 `ferrix_xarray.o`、`xarray_exports.o`；不跳过 C `xarray.o`（低层 `xas_*` 仍由 C 提供） | R1-16：XArray 阶段 1/4 二选一 |
+| 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 新增 XArray 阶段 1 Rust 实现（load/find/erase/marks/order/delete-node）与 KUnit `ferrix_xarray` | R1-16：XArray 公共 wrapper Rust 化 |
+| 2026-12-24 | `linux/ferrix/xarray_exports.c` | 导出阶段 1 迁移符号，并提供 xa lock/unlock、RCU、xa_init_flags C helper | R1-16：保持导出 ABI 与锁/RCU/初始化语义 |
 
 其余上游文件当前保持不变。
