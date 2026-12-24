@@ -77,6 +77,15 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_BITMAP
+	bool "Rust implementation of lib/bitmap.c"
+	help
+	  Use FERRIX's Rust implementation of the generic bitmap helpers
+	  and allocation routines instead of lib/bitmap.c. The exported
+	  symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_STRING_HELPERS
 	bool "Rust implementation of lib/string_helpers.c"
 	depends on !FORTIFY_SOURCE

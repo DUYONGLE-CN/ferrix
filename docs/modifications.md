@@ -66,5 +66,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_STRING_HELPERS`（默认 N，依赖 `!FORTIFY_SOURCE`）并编译 `ferrix_string_helpers.o`、`string_helpers_exports.o` | R1-05：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_string_helpers.rs` | 新增 `lib/string_helpers.c` 的 Rust 实现（`string_get_size`、`parse_int_array*`、`string_unescape`、`string_escape_mem`、引号/数组/去空白/比较/替换/补齐辅助）与 KUnit `ferrix_string_helpers` | R1-05：字符串辅助函数 Rust 化 |
 | 2026-12-24 | `linux/ferrix/string_helpers_exports.c` | 导出全部原 `lib/string_helpers.c` 导出符号（GPL/非 GPL 原样） | R1-05：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_BITMAP=y` 时跳过 C `bitmap.o` | R1-06：`lib/bitmap.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BITMAP`（默认 N）并编译 `ferrix_bitmap.o`、`bitmap_exports.o` | R1-06：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_bitmap.rs` | 新增 `lib/bitmap.c` 的 Rust 实现（比较/组合/移位/裁剪/权重/区间设置/零区查找/remap/onto/fold/分配与 u32-u64 数组转换）与 KUnit `ferrix_bitmap` | R1-06：通用位图操作 Rust 化 |
+| 2026-12-24 | `linux/ferrix/bitmap_exports.c` | 导出全部原 `lib/bitmap.c` 导出符号（含 64/32 位数组转换分支与 GPL devm 符号） | R1-06：保持原导出 ABI |
 
 其余上游文件当前保持不变。

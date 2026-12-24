@@ -27,7 +27,7 @@ English version: [`README.md`](README.md)
 - `ferrix_hello`：最小 Rust 模块。
 - `ferrix_dev`：小型字符设备 `/dev/ferrix`，支持 read/write 与 ioctl。
 - `lib/bcd.c`、`lib/memweight.c`、`lib/ctype.c`、`lib/rbtree.c`、`lib/sort.c`、
-  `lib/list_sort.c` 与 `lib/string_helpers.c` 的 Rust 替换实现，通过 Kconfig 选择、带 KUnit 测试
+  `lib/list_sort.c`、`lib/string_helpers.c` 与 `lib/bitmap.c` 的 Rust 替换实现，通过 Kconfig 选择、带 KUnit 测试
   （默认仍为 C）。
 - 最小 `rust/kernel` virtio 抽象与 `virtio-rng` 探针驱动。
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
