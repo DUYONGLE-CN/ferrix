@@ -77,6 +77,19 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_RADIX_TREE
+	bool "Rust implementation of lib/radix-tree.c"
+	help
+	  Use FERRIX's Rust implementation of the legacy radix-tree API
+	  instead of lib/radix-tree.c. This includes node preloading,
+	  insertion/lookup/replacement/deletion, tags, iterators and gang
+	  lookups, IDR free-slot allocation/destruction, the node cache and
+	  reclaim callbacks. When enabled, lib/radix-tree.o is not built.
+	  With CONFIG_FERRIX_RUST_RADIX_TREE disabled the original C code
+	  is used unchanged.
+
+	  Default is N.
+
 config FERRIX_RUST_XARRAY
 	bool "Rust implementation of lib/xarray.c"
 	depends on XARRAY_MULTI
@@ -88,7 +101,8 @@ config FERRIX_RUST_XARRAY
 	  the xas_load/marks/pause/prev/next/find* helpers, and
 	  xas_store/xas_create_range/xas_destroy/xas_nomem/split/
 	  xa_store_range/xa_destroy. When enabled, lib/xarray.o is not
-	  built; radix-tree.c remains a separate C implementation. With
+	  built; radix-tree.c has its own separate
+	  FERRIX_RUST_RADIX_TREE option. With
 	  CONFIG_FERRIX_RUST_XARRAY disabled the original C code is used
 	  unchanged.
 

@@ -125,5 +125,9 @@
 | 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_XARRAY=y` 时不再把 `xarray.o` 加入 `lib-y`，完全由 Rust 目标提供 XArray 实现 | R1-21：XArray 全量 Rust 化后跳过原 C 对象 |
 | 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加最后 6 个导出符号 `xas_split_alloc`、`xas_split`、`xas_try_split_min_order`、`xas_try_split`、`xa_store_range`、`xa_destroy`，以及 split node/marks 初始化、range 状态设置与 irqsave 锁封装；新增 split/try_split KUnit 用例 | R1-21：XArray 41/41 导出符号全部 Rust 化 |
 | 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加最后 6 个符号导出，以及 `xa_lock_irqsave`/`xa_unlock_irqrestore` 和 `WARN_ON*` C helper | R1-21：保持完整导出 ABI 与锁/诊断语义 |
+| 2026-12-24 | `linux/lib/Makefile` | 新增 `CONFIG_FERRIX_RUST_RADIX_TREE=y` 时不再把 `radix-tree.o` 加入 `lib-y`；原 C 实现在开关关闭时保持原样编译 | R1-22：radix-tree 全量 Rust 化并跳过原 C 对象 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_RADIX_TREE`（默认 N）并编译 `ferrix_radix_tree.o`、`radix_tree_exports.o` | R1-22：radix-tree Rust/C 二选一 |
+| 2026-12-24 | `linux/ferrix/ferrix_radix_tree.rs` | 新增 `lib/radix-tree.c` 的完整 Rust 实现（节点 cache/RCU 释放/每 CPU 预加载、节点分配与 root 扩展、插入/查找/替换/删除、tags、迭代器/chunk 遍历/gang lookup、`radix_tree_init`、`idr_preload`/`idr_get_free`/`idr_destroy`）与 KUnit `ferrix_radix_tree` | R1-22：legacy radix-tree/IDR 依赖路径 Rust 化 |
+| 2026-12-24 | `linux/ferrix/radix_tree_exports.c` | 定义并导出 per-CPU `radix_tree_preloads` 与 `radix_tree_node_cachep`，提供 slab/RCU/per-CPU/local_lock/GFP/WARN/cpuhp/init C helper，并导出 20 个原 radix-tree 符号 | R1-22：保持 radix-tree 导出 ABI、per-CPU 预加载与节点缓存语义 |
 
 其余上游文件当前保持不变。

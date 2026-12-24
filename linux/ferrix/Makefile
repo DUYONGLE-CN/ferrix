@@ -19,6 +19,7 @@ obj-$(CONFIG_FERRIX_RUST_BITREV) += ferrix_bitrev.o bitrev_exports.o
 obj-$(CONFIG_FERRIX_RUST_ARGV_SPLIT) += ferrix_argv_split.o argv_split_exports.o
 obj-$(CONFIG_FERRIX_RUST_BSEARCH) += ferrix_bsearch.o bsearch_exports.o
 obj-$(CONFIG_FERRIX_RUST_HWEIGHT) += ferrix_hweight.o hweight_exports.o
+obj-$(CONFIG_FERRIX_RUST_RADIX_TREE) += ferrix_radix_tree.o radix_tree_exports.o
 obj-$(CONFIG_FERRIX_RUST_XARRAY) += ferrix_xarray.o xarray_exports.o
 obj-$(CONFIG_FERRIX_VIRTIO_PROBE) += ferrix_virtio_probe.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_CONSOLE) += ferrix_virtio_console.o

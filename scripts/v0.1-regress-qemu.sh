@@ -39,6 +39,7 @@ check_log() {
         "# ferrix_argv_split: pass:2 fail:0 skip:0 total:2"
         "# ferrix_bsearch: pass:2 fail:0 skip:0 total:2"
         "# ferrix_xarray: pass:7 fail:0 skip:0 total:7"
+        "# ferrix_radix_tree: pass:3 fail:0 skip:0 total:3"
         "FERRIX-ABI-TEST: PASS"
         "FERRIX-NET: udhcpc rc=0"
         "FERRIX-NET: ping 10.0.2.2 rc=0"

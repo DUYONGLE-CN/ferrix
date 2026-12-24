@@ -28,14 +28,14 @@
 | `FERRIX_RUST_ARGV_SPLIT` | `lib/argv_split.c` | 已替换（默认 C） | KUnit `ferrix_argv_split` 2/2（空白/制表符/换行拆分、空输入、NULL 终止、`argv_free`），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_BSEARCH` | `lib/bsearch.c` | 已替换（默认 C） | KUnit `ferrix_bsearch` 2/2（i32 查找命中/未命中、i64 边界与空数组），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_HWEIGHT` | `lib/hweight.c` | 已替换（默认 C，依赖 `GENERIC_HWEIGHT`） | KUnit `ferrix_hweight` 2/2（8/16 位掩码高位忽略、32/64 位典型值），aarch64 通过；x86_64 使用架构 `hweight.S`，原 C 文件不构建 |
-| `FERRIX_RUST_XARRAY` | `lib/xarray.c` | 已替换（默认 C） | 全部 41/41 个导出符号 Rust 化（load/find/erase/marks/order/delete-node、store/cmpxchg/insert/alloc/extract、xas_load/marks/pause/prev/next/find*、xas_store/create_range/destroy/nomem、xas_split*/try_split*、xa_store_range/xa_destroy）；启用时跳过 `lib/xarray.o`；KUnit `ferrix_xarray` 7/7（含跨 chunk create_range、nomem/destroy 与 split/try_split）双架构通过；全量 QEMU 回归通过；`lib/radix-tree.c` 仍为 C |
+| `FERRIX_RUST_XARRAY` | `lib/xarray.c` | 已替换（默认 C） | 全部 41/41 个导出符号 Rust 化（load/find/erase/marks/order/delete-node、store/cmpxchg/insert/alloc/extract、xas_load/marks/pause/prev/next/find*、xas_store/create_range/destroy/nomem、xas_split*/try_split*、xa_store_range/xa_destroy）；启用时跳过 `lib/xarray.o`；KUnit `ferrix_xarray` 7/7（含跨 chunk create_range、nomem/destroy 与 split/try_split）双架构通过；全量 QEMU 回归通过 |
+| `FERRIX_RUST_RADIX_TREE` | `lib/radix-tree.c` | 已替换（默认 C） | 完整 legacy radix-tree API Rust 化：节点缓存/RCU 释放/每 CPU 预加载、插入/查找/槽查找/替换/删除、三个 tag 操作、迭代器与 chunk/gang lookup、`idr_preload`/`idr_get_free`/`idr_destroy`/`idr_*` 依赖 helper、`radix_tree_init`；启用时跳过 `lib/radix-tree.o`；KUnit `ferrix_radix_tree` 3/3（插入/查找/删除、tags 与 gang lookup、preload 往返）双架构通过，且 Rust IDR 的 `ferrix_idr` 4/4 经由 `idr_get_free`/`radix_tree_*` 路径通过 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 
 ## R1 后续候选（按此顺序）
 
-1. `lib/radix-tree.c`（仍为 C；XArray 的 Rust 替换已完成）
-2. `lib/maple_tree.c` 等容器
+1. `lib/maple_tree.c` 等容器（`lib/radix-tree.c` 的 Rust 替换已完成）
 
 ## R2 及以后候选
 

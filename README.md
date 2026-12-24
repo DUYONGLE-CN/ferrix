@@ -35,7 +35,10 @@ The following was tested on QEMU `x86_64` and `aarch64`:
   covered by KUnit tests.
   `lib/xarray.c` is replaced in Rust when `FERRIX_RUST_XARRAY` is enabled:
   all 41/41 exported symbols are provided and `lib/xarray.o` is skipped
-  (KUnit `ferrix_xarray` 7/7); `lib/radix-tree.c` remains C.
+  (KUnit `ferrix_xarray` 7/7).
+  `lib/radix-tree.c` is also replaced when `FERRIX_RUST_RADIX_TREE` is enabled,
+  covering the legacy radix-tree API, node preloading, tags/iterators and the
+  IDR helper paths (`lib/radix-tree.o` is skipped; KUnit `ferrix_radix_tree` 3/3).
 - Minimal `rust/kernel` virtio abstractions and a `virtio-rng` probe driver.
 - Minimal Rust `virtio-console` input/output path through a QEMU virtconsole chardev.
 - Rust `virtio-blk` driver registered through blk-mq as `/dev/vda`, with synchronous
