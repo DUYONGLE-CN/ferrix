@@ -94,5 +94,17 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BITREV`（默认 N，依赖 `GENERIC_BITREVERSE`）并编译 `ferrix_bitrev.o`、`bitrev_exports.o` | R1-12：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_bitrev.rs` | 新增编译期生成的 `byte_rev_table[256]` Rust 表与 KUnit `ferrix_bitrev` | R1-12：字节反转查找表 Rust 化 |
 | 2026-12-24 | `linux/ferrix/bitrev_exports.c` | 导出 `byte_rev_table`（GPL） | R1-12：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_ARGV_SPLIT=y` 时跳过 C `argv_split.o` | R1-13：`lib/argv_split.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_ARGV_SPLIT`（默认 N）并编译 `ferrix_argv_split.o`、`argv_split_exports.o` | R1-13：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_argv_split.rs` | 新增 `lib/argv_split.c` 的 Rust 实现与 KUnit `ferrix_argv_split` | R1-13：argv 拆分辅助 Rust 化 |
+| 2026-12-24 | `linux/ferrix/argv_split_exports.c` | 导出 `argv_split`/`argv_free` | R1-13：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_BSEARCH=y` 时跳过 C `bsearch.o` | R1-14：`lib/bsearch.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BSEARCH`（默认 N）并编译 `ferrix_bsearch.o`、`bsearch_exports.o` | R1-14：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_bsearch.rs` | 新增 `lib/bsearch.c` 的 Rust 实现与 KUnit `ferrix_bsearch` | R1-14：通用二分查找 Rust 化 |
+| 2026-12-24 | `linux/ferrix/bsearch_exports.c` | 导出 `bsearch` | R1-14：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_HWEIGHT=y` 时跳过 C `hweight.o`（保留 `GENERIC_HWEIGHT` 依赖） | R1-15：`lib/hweight.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_HWEIGHT`（默认 N，依赖 `GENERIC_HWEIGHT`）并编译 `ferrix_hweight.o`、`hweight_exports.o` | R1-15：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_hweight.rs` | 新增 `lib/hweight.c` 的 8/16/32/64 位软件 Hamming 权重实现与 KUnit `ferrix_hweight` | R1-15：软件 hweight Rust 化 |
+| 2026-12-24 | `linux/ferrix/hweight_exports.c` | 导出 4 个 `__sw_hweight*` 符号 | R1-15：保持原导出 ABI |
 
 其余上游文件当前保持不变。

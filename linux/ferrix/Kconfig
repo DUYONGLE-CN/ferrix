@@ -77,6 +77,31 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_ARGV_SPLIT
+	bool "Rust implementation of lib/argv_split.c"
+	help
+	  Use FERRIX's Rust implementation of argv_split()/argv_free()
+	  instead of lib/argv_split.c.
+
+	  Default is N, which keeps the original C implementation.
+
+config FERRIX_RUST_BSEARCH
+	bool "Rust implementation of lib/bsearch.c"
+	help
+	  Use FERRIX's Rust implementation of bsearch() instead of
+	  lib/bsearch.c.
+
+	  Default is N, which keeps the original C implementation.
+
+config FERRIX_RUST_HWEIGHT
+	bool "Rust implementation of lib/hweight.c"
+	depends on GENERIC_HWEIGHT
+	help
+	  Use FERRIX's Rust implementation of the software Hamming-weight
+	  helpers instead of lib/hweight.c.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_BITREV
 	bool "Rust implementation of lib/bitrev.c"
 	depends on GENERIC_BITREVERSE

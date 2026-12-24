@@ -35,12 +35,16 @@ endif
 
 lib-y := string.o vsprintf.o cmdline.o \
 	 radix-tree.o timerqueue.o xarray.o \
-	 maple_tree.o extable.o irq_regs.o argv_split.o \
+	 maple_tree.o extable.o irq_regs.o \
 	 flex_proportions.o ratelimit.o \
 	 is_single_threaded.o plist.o decompress.o kobject_uevent.o \
 	 earlycpio.o seq_buf.o \
 	 nmi_backtrace.o win_minmax.o memcat_p.o \
 	 buildid.o objpool.o iomem_copy.o sys_info.o
+# FERRIX: allow Rust replacement of argv_split.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_ARGV_SPLIT),y)
+lib-y += argv_split.o
+endif
 # FERRIX: allow Rust replacement of dec_and_lock.o (modified 2026-12-24)
 ifneq ($(CONFIG_FERRIX_RUST_DEC_AND_LOCK),y)
 lib-y += dec_and_lock.o
@@ -83,7 +87,7 @@ endif
 obj-y += parser.o debug_locks.o random32.o \
 	 bust_spinlocks.o kasprintf.o scatterlist.o \
 	 uuid.o iov_iter.o clz_ctz.o \
-	 bsearch.o llist.o lwq.o kfifo.o \
+	 llist.o lwq.o kfifo.o \
 	 percpu-refcount.o rhashtable.o base64.o \
 	 once.o refcount.o rcuref.o usercopy.o errseq.o bucket_locks.o \
 	 generic-radix-tree.o
@@ -187,7 +191,14 @@ lib-$(CONFIG_INDIRECT_IOMEM) += logic_iomem.o
 
 obj-$(CONFIG_TRACE_MMIO_ACCESS) += trace_readwrite.o
 
+# FERRIX: allow Rust replacement of bsearch.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_BSEARCH),y)
+obj-y += bsearch.o
+endif
+# FERRIX: allow Rust replacement of hweight.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_HWEIGHT),y)
 obj-$(CONFIG_GENERIC_HWEIGHT) += hweight.o
+endif
 
 obj-$(CONFIG_BTREE) += btree.o
 obj-$(CONFIG_INTERVAL_TREE) += interval_tree.o

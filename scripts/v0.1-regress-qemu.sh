@@ -36,6 +36,8 @@ check_log() {
         "# ferrix_bitmap_str: pass:3 fail:0 skip:0 total:3"
         "# ferrix_hexdump: pass:3 fail:0 skip:0 total:3"
         "# ferrix_dec_and_lock: pass:2 fail:0 skip:0 total:2"
+        "# ferrix_argv_split: pass:2 fail:0 skip:0 total:2"
+        "# ferrix_bsearch: pass:2 fail:0 skip:0 total:2"
         "FERRIX-ABI-TEST: PASS"
         "FERRIX-NET: udhcpc rc=0"
         "FERRIX-NET: ping 10.0.2.2 rc=0"
@@ -56,6 +58,13 @@ check_log() {
         local bitrev_pat="# ferrix_bitrev: pass:2 fail:0 skip:0 total:2"
         if ! grep -Fq "$bitrev_pat" "$log"; then
             echo "[$arch] MISSING: $bitrev_pat" >&2
+            failed=1
+        fi
+    fi
+    if [ "$arch" = "aarch64" ]; then
+        local hweight_pat="# ferrix_hweight: pass:2 fail:0 skip:0 total:2"
+        if ! grep -Fq "$hweight_pat" "$log"; then
+            echo "[$arch] MISSING: $hweight_pat" >&2
             failed=1
         fi
     fi

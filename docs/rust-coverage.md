@@ -25,6 +25,9 @@
 | `FERRIX_RUST_HEXDUMP` | `lib/hexdump.c` | 已替换（默认 C） | KUnit `ferrix_hexdump` 3/3（`hex_to_bin` 全字节表校验、`hex2bin`/`bin2hex`、`hex_dump_to_buffer` 分组/ASCII/截断向量、`print_hex_dump` 冒烟），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_DEC_AND_LOCK` | `lib/dec_and_lock.c` | 已替换（默认 C） | KUnit `ferrix_dec_and_lock` 2/2（spinlock/raw_spinlock 引用计数递减、锁状态与 irqsave 变体），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_BITREV` | `lib/bitrev.c` | 已替换（默认 C，依赖 `GENERIC_BITREVERSE`） | KUnit `ferrix_bitrev` 2/2（已知值/全字节双射校验），x86_64 通过；aarch64 配置未启用 `GENERIC_BITREVERSE`，原 C 文件本就不构建 |
+| `FERRIX_RUST_ARGV_SPLIT` | `lib/argv_split.c` | 已替换（默认 C） | KUnit `ferrix_argv_split` 2/2（空白/制表符/换行拆分、空输入、NULL 终止、`argv_free`），双架构；全量 QEMU 回归通过 |
+| `FERRIX_RUST_BSEARCH` | `lib/bsearch.c` | 已替换（默认 C） | KUnit `ferrix_bsearch` 2/2（i32 查找命中/未命中、i64 边界与空数组），双架构；全量 QEMU 回归通过 |
+| `FERRIX_RUST_HWEIGHT` | `lib/hweight.c` | 已替换（默认 C，依赖 `GENERIC_HWEIGHT`） | KUnit `ferrix_hweight` 2/2（8/16 位掩码高位忽略、32/64 位典型值），aarch64 通过；x86_64 使用架构 `hweight.S`，原 C 文件不构建 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 
