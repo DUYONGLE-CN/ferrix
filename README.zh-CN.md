@@ -26,7 +26,8 @@ English version: [`README.md`](README.md)
 - `CONFIG_RUST=y` 可以构建并运行上游 Rust 示例。
 - `ferrix_hello`：最小 Rust 模块。
 - `ferrix_dev`：小型字符设备 `/dev/ferrix`，支持 read/write 与 ioctl。
-- `lib/bcd.c` 与 `lib/memweight.c` 的 Rust 替换实现，通过 Kconfig 选择、带 KUnit 测试（默认仍为 C）。
+- `lib/bcd.c`、`lib/memweight.c` 与 `lib/rbtree.c` 的 Rust 替换实现，通过
+  Kconfig 选择、带 KUnit 测试（默认仍为 C）。
 - 最小 `rust/kernel` virtio 抽象与 `virtio-rng` 探针驱动。
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
 - 通过 blk-mq 注册为 `/dev/vda` 的 Rust `virtio-blk` 驱动，支持同步读写；其上的

@@ -42,6 +42,15 @@ config FERRIX_RUST_MEMWEIGHT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_RBTREE
+	bool "Rust implementation of lib/rbtree.c"
+	help
+	  Use FERRIX's Rust implementation of the red-black tree
+	  manipulation functions instead of lib/rbtree.c. The struct
+	  layout and exported symbol ABI stay identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_VIRTIO_NET
 	bool "FERRIX Rust virtio-net driver"
 	depends on VIRTIO

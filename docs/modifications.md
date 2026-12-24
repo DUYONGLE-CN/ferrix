@@ -44,4 +44,10 @@
 | 2026-12-24 | `linux/ferrix/Kconfig` | 更新 `FERRIX_RUST_VIRTIO_NET` 帮助文字并增加 `depends on NET` | V01-06：反映 netdev 驱动状态 |
 | 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs`、`ferrix_virtio_blk.rs`、`ferrix_virtio_net.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_RBTREE=y` 时跳过 C `rbtree.o` | 主线 R1-01：`lib/rbtree.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/rust/helpers/rbtree.c` | 新增 `rb_write_left/right/root` 与 RCU 版本 helpers（`WRITE_ONCE`/`rcu_assign_pointer`） | R1-01：保持 rbtree 写屏障/RCU 语义 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_RBTREE`（默认 N）并编译 `ferrix_rbtree.o`、`rbtree_exports.o` | R1-01：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_rbtree.rs` | 新增 `lib/rbtree.c` 的 Rust 实现（插入/删除/遍历/替换/RCU/linked）与 KUnit `ferrix_rbtree` | R1-01：核心数据结构 Rust 化 |
+| 2026-12-24 | `linux/ferrix/rbtree_exports.c` | 导出 `rb_insert_color`/`rb_erase`/`__rb_insert_augmented`/`__rb_erase_color`/遍历与替换符号 | R1-01：保持原导出 ABI |
+
 其余上游文件当前保持不变。

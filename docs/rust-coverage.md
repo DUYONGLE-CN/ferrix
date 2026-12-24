@@ -1,0 +1,37 @@
+# FERRIX Rust 替换覆盖地图
+
+本表跟踪“用 Rust 替换 Linux 7.4.0 内核实现”的主线进度。所有可切换组件
+保留 Kconfig C 回退；发布/测试镜像只是验证工具。
+
+状态说明：
+
+- **已替换**：Rust 实现通过 KUnit/压力测试，可直接替换 C 对象。
+- **驱动/实验**：FERRIX 驱动或抽象，非 C 文件逐项替换。
+- **下一步**：R1/R2 候选。
+
+| Kconfig / 模块 | 原 C 对象 | 状态 | 验证 |
+| --- | --- | --- | --- |
+| `FERRIX_RUST_BCD` | `lib/bcd.c` | 已替换（默认 C） | KUnit `ferrix_bcd` 2/2，双架构 |
+| `FERRIX_RUST_MEMWEIGHT` | `lib/memweight.c` | 已替换（默认 C） | KUnit `ferrix_memweight` 2/2，双架构 |
+| `FERRIX_RUST_RBTREE` | `lib/rbtree.c` | 已替换（默认 C） | KUnit `ferrix_rbtree` 3/3（随机 512 节点插入/删除不变量、遍历、`rb_replace_node*`、`rb_erase_linked`），双架构；全量 QEMU 回归通过 |
+| `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
+| `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
+
+## R1 后续候选（按此顺序）
+
+1. `lib/sort.c`（`sort`/`sort_r` 回调 ABI）
+2. `lib/list_sort.c`（链表排序，稳定性/回调规则）
+3. `lib/ctype.c` / `lib/string_helpers.c`
+4. `lib/bitmap.c`、`lib/idr.c`、`lib/xarray.c` 等容器
+
+## R2 及以后候选
+
+- `kernel/locking/`：mutex/spinlock 等（保留 lockdep）
+- 引用计数 / 原子 / 位图辅助
+- `kernel/time/`：timer wheel / 时钟基础设施
+- `mm/`：页分配、slab、VMA
+- `fs/`：VFS 核心
+- `net/`：net core 与协议栈
+- `kernel/sched/`、进程/IPC、架构启动路径
+
+本文件随主线任务持续更新；修改记录同步写入 `docs/modifications.md`。
