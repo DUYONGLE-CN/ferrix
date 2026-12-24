@@ -14,9 +14,3 @@ __rust_helper void rust_helper_init_work_with_key(struct work_struct *work,
 	INIT_LIST_HEAD(&work->entry);
 	work->func = func;
 }
-
-__rust_helper bool
-rust_helper_cancel_delayed_work_sync(struct delayed_work *dwork)
-{
-	return cancel_delayed_work_sync(dwork);
-}

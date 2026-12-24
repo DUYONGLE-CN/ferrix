@@ -65,3 +65,9 @@ rust_helper_virtio_has_feature(const struct virtio_device *vdev, unsigned int fb
 {
 	return virtio_has_feature(vdev, fbit);
 }
+
+__rust_helper void *
+rust_helper_virtio_get_drvdata(struct virtqueue *vq)
+{
+	return dev_get_drvdata(&vq->vdev->dev);
+}

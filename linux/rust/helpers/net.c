@@ -3,6 +3,7 @@
 #include <linux/etherdevice.h>
 #include <linux/netdevice.h>
 #include <linux/skbuff.h>
+#include <linux/virtio.h>
 
 __rust_helper struct net_device *rust_helper_netdev_alloc_etherdev(int sizeof_priv)
 {
@@ -96,21 +97,89 @@ __rust_helper void rust_helper_netdev_tx_stats(struct net_device *dev,
 	dev->stats.tx_bytes += len;
 }
 
-__rust_helper int rust_helper_netdev_rx_frame(struct net_device *dev,
-					      const unsigned char *data,
-					      unsigned int len)
+__rust_helper struct napi_struct *rust_helper_napi_alloc(void)
+{
+	return kzalloc(sizeof(struct napi_struct), GFP_KERNEL);
+}
+
+__rust_helper void rust_helper_napi_free(struct napi_struct *napi)
+{
+	kfree(napi);
+}
+
+__rust_helper void rust_helper_netdev_napi_add(struct net_device *dev,
+					       struct napi_struct *napi,
+					       int (*poll)(struct napi_struct *, int))
+{
+	netif_napi_add(dev, napi, poll);
+}
+
+__rust_helper void rust_helper_netdev_napi_del(struct napi_struct *napi)
+{
+	netif_napi_del(napi);
+}
+
+__rust_helper void rust_helper_napi_enable(struct napi_struct *napi)
+{
+	napi_enable(napi);
+}
+
+__rust_helper void rust_helper_napi_disable(struct napi_struct *napi)
+{
+	napi_disable(napi);
+}
+
+__rust_helper struct net_device *rust_helper_napi_get_dev(const struct napi_struct *napi)
+{
+	return napi->dev;
+}
+
+__rust_helper void rust_helper_netdev_napi_schedule(struct napi_struct *napi,
+						    struct virtqueue *vq)
+{
+	if (napi_schedule_prep(napi)) {
+		virtqueue_disable_cb(vq);
+		__napi_schedule(napi);
+	}
+}
+
+__rust_helper bool rust_helper_netdev_napi_complete(struct napi_struct *napi,
+						    struct virtqueue *vq,
+						    int processed)
+{
+	unsigned int opaque = virtqueue_enable_cb_prepare(vq);
+
+	if (napi_complete_done(napi, processed)) {
+		if (unlikely(virtqueue_poll(vq, opaque))) {
+			if (napi_schedule_prep(napi)) {
+				virtqueue_disable_cb(vq);
+				__napi_schedule(napi);
+			}
+		}
+		return true;
+	}
+
+	virtqueue_disable_cb(vq);
+	return false;
+}
+
+__rust_helper int rust_helper_netdev_napi_rx_frame(struct napi_struct *napi,
+						   struct net_device *dev,
+						   const unsigned char *data,
+						   unsigned int len)
 {
 	struct sk_buff *skb;
 
 	skb = netdev_alloc_skb_ip_align(dev, len);
 	if (!skb) {
 		dev->stats.rx_dropped++;
-		return -ENOMEM;
+		return 0;
 	}
 
 	skb_put_data(skb, data, len);
 	skb->protocol = eth_type_trans(skb, dev);
 	dev->stats.rx_packets++;
 	dev->stats.rx_bytes += len;
-	return netif_rx(skb);
+	napi_gro_receive(napi, skb);
+	return 1;
 }

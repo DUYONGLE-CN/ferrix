@@ -31,9 +31,9 @@ English version: [`README.md`](README.md)
 - 最小 Rust `virtio-console` 输入/输出链路（通过 QEMU virtconsole chardev）。
 - 通过 blk-mq 注册为 `/dev/vda` 的 Rust `virtio-blk` 驱动，支持同步读写；其上的
   ext4 可读写挂载，并可由 initramfs 通过 `switch_root` 切换为根文件系统。
-- Rust `virtio-net` 驱动，注册 Ethernet net_device（`eth0`），通过延迟工作轮询 RX
-  与同步 TX 路径跑通 ping（使用 QEMU user 网络验证；早期原始 ARP 发送探针保留在
-  历史记录与日志中）。
+- Rust `virtio-net` 驱动，注册 Ethernet net_device（`eth0`），通过 virtqueue RX
+  中断回调接入 NAPI/GRO，并以同步 TX 路径跑通 ping（QEMU user 网络验证；早期
+  原始 ARP 发送与延迟工作轮询版本保留在历史与日志中）。
 
 具体命令、内核构建编号与日志在 [`docs/baseline.md`](docs/baseline.md) 与 [`docs/v0.1.md`](docs/v0.1.md)。
 

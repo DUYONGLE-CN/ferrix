@@ -35,11 +35,11 @@
 | 2026-12-24 | `linux/rust/kernel/block/mq/gen_disk.rs` | `GenDiskBuilder` 增加 `max_segments()` 设置 | V01-05：将驱动 scatterlist 上限传递给块层 |
 | 2026-12-24 | `linux/ferrix/ferrix_virtio_blk.rs` | 实现 `block::mq::Operations`，注册 `GenDisk` `/dev/vda`，同步处理 read/write/flush | V01-05：Rust virtio-blk 接入 blk-mq（可挂载 ext4） |
 | 2026-12-24 | `linux/ferrix/Kconfig` | 更新 `FERRIX_RUST_VIRTIO_BLK` 帮助文字并增加 `depends on BLOCK` | V01-05：反映 blk-mq 驱动状态 |
-| 2026-12-24 | `linux/rust/helpers/net.c`、`helpers.c` | 新增 netdev/skb 相关 C helpers 并纳入 helpers 编译 | V01-06：Rust virtio-net netdev 与 skb 路径 |
+| 2026-12-24 | `linux/rust/helpers/net.c`、`helpers.c` | 新增 netdev/skb/NAPI 相关 C helpers 并纳入 helpers 编译 | V01-06：Rust virtio-net netdev、NAPI 与 skb 路径 |
 | 2026-12-24 | `linux/rust/bindings/bindings_helper.h` | 增加 `etherdevice.h`、`netdevice.h`、`skbuff.h` | V01-06：net_device 绑定 |
 | 2026-12-24 | `linux/rust/kernel/net/dev.rs`、`net/mod.rs` | 新增最小 `net::dev::Device` 抽象并导出 | V01-06：Rust netdev 注册 |
-| 2026-12-24 | `linux/rust/helpers/workqueue.c`、`rust/kernel/workqueue.rs` | 新增 `cancel_delayed_work_sync` helper 与 `DelayedWork::cancel_sync()` | V01-06：RX 轮询工作项清理 |
-| 2026-12-24 | `linux/ferrix/ferrix_virtio_net.rs` | 注册 Ethernet netdev、RX 延迟工作轮询、`ndo_start_xmit` 与 ping 支持 | V01-06：Rust virtio-net 网络栈接入 |
+| 2026-12-24 | `linux/rust/helpers/virtio.c` | 新增 `virtio_get_drvdata` helper（避免占用 virtio-pci 使用的 `vq->priv`） | V01-06：RX virtqueue 回调定位驱动数据 |
+| 2026-12-24 | `linux/ferrix/ferrix_virtio_net.rs` | 注册 Ethernet netdev、RX 中断回调 + NAPI/GRO、KVec 连续 RX 缓冲、`ndo_start_xmit` 与 ping 支持 | V01-06：Rust virtio-net 网络栈接入（NAPI） |
 | 2026-12-24 | `linux/ferrix/Kconfig` | 更新 `FERRIX_RUST_VIRTIO_NET` 帮助文字并增加 `depends on NET` | V01-06：反映 netdev 驱动状态 |
 | 2026-12-23 | `linux/ferrix/` | 新增 `Kconfig`、`Makefile`、`ferrix_hello.rs`、`ferrix_dev.rs`、`ferrix_bcd.rs`、`bcd_exports.c`、`ferrix_memweight.rs`、`memweight_exports.c`、`ferrix_virtio_probe.rs`、`ferrix_virtio_console.rs`、`ferrix_virtio_blk.rs`、`ferrix_virtio_net.rs` | 阶段 2/3：FERRIX Rust 骨架模块、字符设备与库/驱动 |
 
