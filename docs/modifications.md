@@ -82,5 +82,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BITMAP_STR`（默认 N）并编译 `ferrix_bitmap_str.o`、`bitmap_str_exports.o` | R1-09：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_bitmap_str.rs` | 新增 `lib/bitmap-str.c` 的 Rust 实现（十六进制位图解析、十进制列表/区间/分组解析、用户副本封装、bitmask/list 格式化输出与偏移读取）与 KUnit `ferrix_bitmap_str` | R1-09：位图字符串解析与格式化 Rust 化 |
 | 2026-12-24 | `linux/ferrix/bitmap_str_exports.c` | 导出全部原 `lib/bitmap-str.c` 导出符号 | R1-09：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_HEXDUMP=y` 时跳过 C `hexdump.o` | R1-10：`lib/hexdump.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_HEXDUMP`（默认 N）并编译 `ferrix_hexdump.o`、`hexdump_exports.o` | R1-10：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_hexdump.rs` | 新增 `lib/hexdump.c` 的 Rust 实现（`hex_asc`/`hex_asc_upper`、`hex_to_bin`、`hex2bin`、`bin2hex`、`hex_dump_to_buffer`、`print_hex_dump`）与 KUnit `ferrix_hexdump` | R1-10：十六进制转换与十六进制转储 Rust 化 |
+| 2026-12-24 | `linux/ferrix/hexdump_exports.c` | 导出原 `lib/hexdump.c` 全部导出数据/函数符号 | R1-10：保持原导出 ABI |
 
 其余上游文件当前保持不变。

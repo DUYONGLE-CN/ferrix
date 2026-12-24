@@ -103,7 +103,10 @@ endif
 ifneq ($(CONFIG_FERRIX_RUST_STRING_HELPERS),y)
 obj-y += string_helpers.o
 endif
+# FERRIX: allow Rust replacement of hexdump.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_HEXDUMP),y)
 obj-y += hexdump.o
+endif
 obj-$(CONFIG_TEST_HEXDUMP) += test_hexdump.o
 obj-y += kstrtox.o
 obj-$(CONFIG_FIND_BIT_BENCHMARK) += find_bit_benchmark.o

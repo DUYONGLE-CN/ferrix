@@ -22,6 +22,7 @@
 | `FERRIX_RUST_IDR` | `lib/idr.c` | 已替换（默认 C） | KUnit `ferrix_idr` 4/4（IDR 分配/查找/替换/删除、迭代与循环分配、IDA 范围分配/查找/释放、跨 1024 位 chunk 的 1100 项分配与销毁），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_FIND_BIT` | `lib/find_bit.c` | 已替换（默认 C） | KUnit `ferrix_find_bit` 4/4（first/next/last/nth、AND/ANDNOT/OR/三路组合、尾部越界忽略、clump8、随机置位），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_BITMAP_STR` | `lib/bitmap-str.c` | 已替换（默认 C） | KUnit `ferrix_bitmap_str` 3/3（`bitmap_parselist` 区间/分组/all/N 与错误码、`bitmap_parse` 十六进制分块与溢出、bitmask/list 输出及偏移读取），双架构；全量 QEMU 回归通过 |
+| `FERRIX_RUST_HEXDUMP` | `lib/hexdump.c` | 已替换（默认 C） | KUnit `ferrix_hexdump` 3/3（`hex_to_bin` 全字节表校验、`hex2bin`/`bin2hex`、`hex_dump_to_buffer` 分组/ASCII/截断向量、`print_hex_dump` 冒烟），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 

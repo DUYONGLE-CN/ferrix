@@ -77,6 +77,15 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_HEXDUMP
+	bool "Rust implementation of lib/hexdump.c"
+	help
+	  Use FERRIX's Rust implementation of the hexadecimal conversion
+	  and hex dump helpers instead of lib/hexdump.c. The exported
+	  symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_BITMAP_STR
 	bool "Rust implementation of lib/bitmap-str.c"
 	help
