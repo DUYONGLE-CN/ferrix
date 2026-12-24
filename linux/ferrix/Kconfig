@@ -77,6 +77,15 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_BITMAP_STR
+	bool "Rust implementation of lib/bitmap-str.c"
+	help
+	  Use FERRIX's Rust implementation of the bitmap string parsing
+	  and printing helpers instead of lib/bitmap-str.c. The exported
+	  symbol ABI stays identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_FIND_BIT
 	bool "Rust implementation of lib/find_bit.c"
 	help

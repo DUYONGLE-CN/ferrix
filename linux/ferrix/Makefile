@@ -12,6 +12,7 @@ obj-$(CONFIG_FERRIX_RUST_STRING_HELPERS) += ferrix_string_helpers.o string_helpe
 obj-$(CONFIG_FERRIX_RUST_BITMAP) += ferrix_bitmap.o bitmap_exports.o
 obj-$(CONFIG_FERRIX_RUST_IDR) += ferrix_idr.o idr_exports.o
 obj-$(CONFIG_FERRIX_RUST_FIND_BIT) += ferrix_find_bit.o find_bit_exports.o
+obj-$(CONFIG_FERRIX_RUST_BITMAP_STR) += ferrix_bitmap_str.o bitmap_str_exports.o
 obj-$(CONFIG_FERRIX_VIRTIO_PROBE) += ferrix_virtio_probe.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_CONSOLE) += ferrix_virtio_console.o
 obj-$(CONFIG_FERRIX_RUST_VIRTIO_BLK) += ferrix_virtio_blk.o

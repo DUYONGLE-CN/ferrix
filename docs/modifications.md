@@ -78,5 +78,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_FIND_BIT`（默认 N）并编译 `ferrix_find_bit.o`、`find_bit_exports.o` | R1-08：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_find_bit.rs` | 新增 `lib/find_bit.c` 的 Rust 实现（first/next/last/nth 位搜索、AND/ANDNOT/OR/三路组合、clump8、随机置位查找与 big-endian LE 变体）与 KUnit `ferrix_find_bit` | R1-08：位搜索基础实现 Rust 化 |
 | 2026-12-24 | `linux/ferrix/find_bit_exports.c` | 导出全部原 `lib/find_bit.c` 导出符号（含 big-endian 条件导出） | R1-08：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_BITMAP_STR=y` 时跳过 C `bitmap-str.o` | R1-09：`lib/bitmap-str.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_BITMAP_STR`（默认 N）并编译 `ferrix_bitmap_str.o`、`bitmap_str_exports.o` | R1-09：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_bitmap_str.rs` | 新增 `lib/bitmap-str.c` 的 Rust 实现（十六进制位图解析、十进制列表/区间/分组解析、用户副本封装、bitmask/list 格式化输出与偏移读取）与 KUnit `ferrix_bitmap_str` | R1-09：位图字符串解析与格式化 Rust 化 |
+| 2026-12-24 | `linux/ferrix/bitmap_str_exports.c` | 导出全部原 `lib/bitmap-str.c` 导出符号 | R1-09：保持原导出 ABI |
 
 其余上游文件当前保持不变。
