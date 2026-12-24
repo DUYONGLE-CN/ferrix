@@ -77,6 +77,15 @@ config FERRIX_RUST_LIST_SORT
 
 	  Default is N, which keeps the original C implementation.
 
+config FERRIX_RUST_FIND_BIT
+	bool "Rust implementation of lib/find_bit.c"
+	help
+	  Use FERRIX's Rust implementation of the bit-search helpers
+	  instead of lib/find_bit.c. The exported symbol ABI stays
+	  identical.
+
+	  Default is N, which keeps the original C implementation.
+
 config FERRIX_RUST_IDR
 	bool "Rust implementation of lib/idr.c"
 	help

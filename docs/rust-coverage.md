@@ -20,6 +20,7 @@
 | `FERRIX_RUST_STRING_HELPERS` | `lib/string_helpers.c` | 已替换（默认 C，依赖 `!FORTIFY_SOURCE`） | KUnit `ferrix_string_helpers` 5/5（`string_get_size` 10/2 进制与截断长度、转义/反转义及字典、`parse_int_array`、空白/比较/匹配/替换/补齐、分配与字符串数组辅助），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_BITMAP` | `lib/bitmap.c` | 已替换（默认 C） | KUnit `ferrix_bitmap` 4/4（比较/组合/尾部掩码、左右移位与 `bitmap_cut`、零区搜索/remap/onto/fold、分配与 arr32 往返），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_IDR` | `lib/idr.c` | 已替换（默认 C） | KUnit `ferrix_idr` 4/4（IDR 分配/查找/替换/删除、迭代与循环分配、IDA 范围分配/查找/释放、跨 1024 位 chunk 的 1100 项分配与销毁），双架构；全量 QEMU 回归通过 |
+| `FERRIX_RUST_FIND_BIT` | `lib/find_bit.c` | 已替换（默认 C） | KUnit `ferrix_find_bit` 4/4（first/next/last/nth、AND/ANDNOT/OR/三路组合、尾部越界忽略、clump8、随机置位），双架构；全量 QEMU 回归通过 |
 | `FERRIX_RUST_VIRTIO_*` | 对应 virtio C 驱动 | 驱动/实验（可选替换） | virtio-rng/console/blk/net；blk/boot/ext4、net/DHCP/ping/SSH 双架构 |
 | `FERRIX_DEV` / `FERRIX_HELLO` | 无（新增） | 驱动/实验 | `/dev/ferrix`、模块加载日志 |
 

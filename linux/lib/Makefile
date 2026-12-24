@@ -79,10 +79,14 @@ endif
 obj-y += parser.o debug_locks.o random32.o \
 	 bust_spinlocks.o kasprintf.o scatterlist.o \
 	 uuid.o iov_iter.o clz_ctz.o \
-	 bsearch.o find_bit.o llist.o lwq.o kfifo.o \
+	 bsearch.o llist.o lwq.o kfifo.o \
 	 percpu-refcount.o rhashtable.o base64.o \
 	 once.o refcount.o rcuref.o usercopy.o errseq.o bucket_locks.o \
 	 generic-radix-tree.o bitmap-str.o
+# FERRIX: allow Rust replacement of find_bit.o (modified 2026-12-24)
+ifneq ($(CONFIG_FERRIX_RUST_FIND_BIT),y)
+obj-y += find_bit.o
+endif
 # FERRIX: allow Rust replacement of bitmap.o (modified 2026-12-24)
 ifneq ($(CONFIG_FERRIX_RUST_BITMAP),y)
 obj-y += bitmap.o

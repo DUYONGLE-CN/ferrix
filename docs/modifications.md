@@ -74,5 +74,9 @@
 | 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_IDR`（默认 N）并编译 `ferrix_idr.o`、`idr_exports.o` | R1-07：Rust/C 二选一与导出符号 |
 | 2026-12-24 | `linux/ferrix/ferrix_idr.rs` | 新增 `lib/idr.c` 的 Rust 实现（IDR 分配/查找/替换/遍历/循环分配，IDA 范围分配/查找/释放/销毁；通过 XArray/radix-tree 导出接口）与 KUnit `ferrix_idr` | R1-07：IDR/IDA 分配器 Rust 化 |
 | 2026-12-24 | `linux/ferrix/idr_exports.c` | 导出全部原 `lib/idr.c` 导出符号，并提供 xa 锁/初始化 C helper | R1-07：保持原导出 ABI 与 XArray 锁语义 |
+| 2026-12-24 | `linux/lib/Makefile` | `CONFIG_FERRIX_RUST_FIND_BIT=y` 时跳过 C `find_bit.o` | R1-08：`lib/find_bit.c` Rust 二选一替换 |
+| 2026-12-24 | `linux/ferrix/Kconfig`、`ferrix/Makefile` | 新增 `FERRIX_RUST_FIND_BIT`（默认 N）并编译 `ferrix_find_bit.o`、`find_bit_exports.o` | R1-08：Rust/C 二选一与导出符号 |
+| 2026-12-24 | `linux/ferrix/ferrix_find_bit.rs` | 新增 `lib/find_bit.c` 的 Rust 实现（first/next/last/nth 位搜索、AND/ANDNOT/OR/三路组合、clump8、随机置位查找与 big-endian LE 变体）与 KUnit `ferrix_find_bit` | R1-08：位搜索基础实现 Rust 化 |
+| 2026-12-24 | `linux/ferrix/find_bit_exports.c` | 导出全部原 `lib/find_bit.c` 导出符号（含 big-endian 条件导出） | R1-08：保持原导出 ABI |
 
 其余上游文件当前保持不变。

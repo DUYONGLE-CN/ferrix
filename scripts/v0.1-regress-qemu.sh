@@ -32,6 +32,7 @@ check_log() {
         "# ferrix_string_helpers: pass:5 fail:0 skip:0 total:5"
         "# ferrix_bitmap: pass:4 fail:0 skip:0 total:4"
         "# ferrix_idr: pass:4 fail:0 skip:0 total:4"
+        "# ferrix_find_bit: pass:4 fail:0 skip:0 total:4"
         "FERRIX-ABI-TEST: PASS"
         "FERRIX-NET: udhcpc rc=0"
         "FERRIX-NET: ping 10.0.2.2 rc=0"
