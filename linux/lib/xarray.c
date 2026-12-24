@@ -116,6 +116,7 @@ static inline void node_mark_all(struct xa_node *node, xa_mark_t mark)
 	mark = (__force xa_mark_t)((__force unsigned)(mark) + 1); \
 } while (0)
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 /*
  * xas_squash_marks() - Merge all marks to the first entry
  * @xas: Array operation state.
@@ -140,6 +141,7 @@ static void xas_squash_marks(const struct xa_state *xas)
 		mark_inc(mark);
 	}
 }
+#endif
 
 /* extracts the offset within this node from the index */
 static unsigned int get_offset(unsigned long index, struct xa_node *node)
@@ -147,10 +149,12 @@ static unsigned int get_offset(unsigned long index, struct xa_node *node)
 	return (index >> node->shift) & XA_CHUNK_MASK;
 }
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static void xas_set_offset(struct xa_state *xas)
 {
 	xas->xa_offset = get_offset(xas->xa_index, xas->xa_node);
 }
+#endif
 
 #ifndef CONFIG_FERRIX_RUST_XARRAY
 /* move the index either forwards (find) or backwards (sibling slot) */
@@ -271,6 +275,7 @@ static void xa_node_free(struct xa_node *node)
  * Most users will not need to call this function; it is called for you
  * by xas_nomem().
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xas_destroy(struct xa_state *xas)
 {
 	struct xa_node *next, *node = xas->xa_alloc;
@@ -283,6 +288,7 @@ void xas_destroy(struct xa_state *xas)
 	}
 }
 EXPORT_SYMBOL_GPL(xas_destroy);
+#endif
 
 /**
  * xas_nomem() - Allocate memory if needed.
@@ -302,6 +308,7 @@ EXPORT_SYMBOL_GPL(xas_destroy);
  *
  * Return: true if memory was needed, and was successfully allocated.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 bool xas_nomem(struct xa_state *xas, gfp_t gfp)
 {
 	if (xas->xa_node != XA_ERROR(-ENOMEM)) {
@@ -319,6 +326,7 @@ bool xas_nomem(struct xa_state *xas, gfp_t gfp)
 	return true;
 }
 EXPORT_SYMBOL_GPL(xas_nomem);
+#endif
 
 /*
  * __xas_nomem() - Drop locks and allocate memory if needed.
@@ -448,6 +456,7 @@ static inline void *xa_zero_to_null(void *entry)
 	return xa_is_zero(entry) ? NULL : entry;
 }
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static void xas_shrink(struct xa_state *xas)
 {
 	struct xarray *xa = xas->xa;
@@ -525,6 +534,7 @@ static void xas_delete_node(struct xa_state *xas)
 	if (!node->parent)
 		xas_shrink(xas);
 }
+#endif
 
 /**
  * xas_free_nodes() - Free this node and all nodes that it references
@@ -716,6 +726,7 @@ static void *xas_create(struct xa_state *xas, bool allow_root)
  * range.  This is for the benefit of users which have not yet been
  * converted to use multi-index entries.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void xas_create_range(struct xa_state *xas)
 {
 	unsigned long index = xas->xa_index;
@@ -758,7 +769,9 @@ success:
 		xas_set_offset(xas);
 }
 EXPORT_SYMBOL_GPL(xas_create_range);
+#endif
 
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 static void update_node(struct xa_state *xas, struct xa_node *node,
 		int count, int values)
 {
@@ -773,6 +786,7 @@ static void update_node(struct xa_state *xas, struct xa_node *node,
 	if (count < 0)
 		xas_delete_node(xas);
 }
+#endif
 
 /**
  * xas_store() - Store this entry in the XArray.
@@ -787,6 +801,7 @@ static void update_node(struct xa_state *xas, struct xa_node *node,
  *
  * Return: The old entry at this index.
  */
+#ifndef CONFIG_FERRIX_RUST_XARRAY
 void *xas_store(struct xa_state *xas, void *entry)
 {
 	struct xa_node *node;
@@ -860,6 +875,7 @@ void *xas_store(struct xa_state *xas, void *entry)
 	return first;
 }
 EXPORT_SYMBOL_GPL(xas_store);
+#endif
 
 /**
  * xas_get_mark() - Returns the state of this mark.

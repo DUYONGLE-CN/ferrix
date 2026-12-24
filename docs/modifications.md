@@ -119,5 +119,8 @@
 | 2026-12-24 | `linux/lib/xarray.c` | 阶段 3B 增加 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住 `xas_find`、`xas_find_marked`、`xas_find_conflict` 及已无 C 调用者的 `xas_move_index`、`xas_next_offset`、`set_bounds`、`xas_start` 静态 helper | R1-19：XArray find 家族迁移到 Rust |
 | 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加阶段 3B Rust 实现（`xas_find`/`xas_find_marked`/`xas_find_conflict`、xas_find_chunk、xas_move_index/xas_next_offset/max_index/xas_top、node marks 遍历） | R1-19：XArray 查找核心 Rust 化 |
 | 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加 `xas_find`/`xas_find_marked`/`xas_find_conflict` 导出 | R1-19：保持原导出 ABI |
+| 2026-12-24 | `linux/lib/xarray.c` | 阶段 4A 增加 `#ifndef CONFIG_FERRIX_RUST_XARRAY` 包住 `xas_destroy`、`xas_nomem`、`xas_create_range`、`xas_store` 及已无 C 调用者的 `xas_squash_marks`、`xas_set_offset`、`xas_shrink`、`xas_delete_node`、`update_node` 静态 helper | R1-20：XArray 写入/创建/释放主路径迁移到 Rust |
+| 2026-12-24 | `linux/ferrix/ferrix_xarray.rs` | 增加阶段 4A Rust 实现（`xas_store`/`xas_create_range`/`xas_destroy`/`xas_nomem`，以及节点 alloc/update/expand/shrink/delete/free、marks squash 与 range 创建逻辑）及新增 KUnit 用例 | R1-20：XArray store/create/range/nomem Rust 化 |
+| 2026-12-24 | `linux/ferrix/xarray_exports.c` | 增加 `node_rcu_free`/`node_call_rcu` C helper（RCU 释放与 node->array 标记）及 `xas_destroy`/`xas_nomem`/`xas_create_range`/`xas_store` 导出 | R1-20：保持节点生命周期语义与原导出 ABI |
 
 其余上游文件当前保持不变。

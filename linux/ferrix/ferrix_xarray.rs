@@ -16,6 +16,7 @@ const XA_RETRY_ENTRY: usize = (256usize << 2) | 2;
 const XA_CHUNK_SHIFT: u32 = 6;
 const XA_CHUNK_SIZE: u32 = 1 << XA_CHUNK_SHIFT;
 const XA_FLAGS_TRACK_FREE: bindings::gfp_t = 4;
+const XA_FLAGS_ZERO_BUSY: bindings::gfp_t = 8;
 const XA_FLAGS_ALLOC_WRAPPED: bindings::gfp_t = 16;
 const XA_FLAGS_ACCOUNT: bindings::gfp_t = 32;
 const __GFP_ACCOUNT_U32: bindings::gfp_t = 1 << 22;
@@ -39,6 +40,8 @@ unsafe extern "C" {
         lru: *mut bindings::list_lru,
         gfp: bindings::gfp_t,
     ) -> *mut bindings::xa_node;
+    fn rust_helper_ferrix_xarray_node_rcu_free(node: *mut bindings::xa_node);
+    fn rust_helper_ferrix_xarray_node_call_rcu(node: *mut bindings::xa_node);
 }
 
 #[inline]
@@ -169,6 +172,11 @@ const XA_RETRY_PTR: *mut c_void = XA_RETRY_ENTRY as *mut c_void;
 const XA_CHUNK_MASK: u32 = XA_CHUNK_SIZE - 1;
 
 #[inline]
+fn xa_is_value(entry: *const c_void) -> bool {
+    ((entry as usize) & 1) != 0
+}
+
+#[inline]
 fn xa_is_node(entry: *const c_void) -> bool {
     is_internal(entry) && (entry as usize) > 4096
 }
@@ -266,6 +274,14 @@ unsafe fn node_any_mark(node: *mut bindings::xa_node, mark: bindings::xa_mark_t)
     unsafe {
         let p = node_marks_ptr(node, mark);
         *p != 0
+    }
+}
+
+#[inline]
+unsafe fn node_mark_all(node: *mut bindings::xa_node, mark: bindings::xa_mark_t) {
+    unsafe {
+        let p = node_marks_ptr(node, mark);
+        *p = usize::MAX;
     }
 }
 
@@ -1394,6 +1410,555 @@ pub extern "C" fn __xa_alloc_cyclic(
     }
 }
 
+#[inline]
+fn xa_zero_busy(xa: *const bindings::xarray) -> bool {
+    (unsafe { (*xa).xa_flags } & XA_FLAGS_ZERO_BUSY) != 0
+}
+
+#[inline]
+unsafe fn xa_to_sibling_ptr(offset: usize) -> *mut c_void {
+    (((offset << 2) | 2) as usize) as *mut c_void
+}
+
+#[inline]
+fn xa_mk_node(node: *mut bindings::xa_node) -> *mut c_void {
+    ((node as usize) | 2) as *mut c_void
+}
+
+#[inline]
+fn xas_is_node(xas: &bindings::xa_state) -> bool {
+    xas_valid(xas) && !xas.xa_node.is_null()
+}
+
+#[inline]
+fn xas_size(xas: &bindings::xa_state) -> usize {
+    (xas.xa_sibs as usize + 1).wrapping_shl(xas.xa_shift as u32)
+}
+
+#[inline]
+fn xas_max(xas: &bindings::xa_state) -> c_ulong {
+    let mut max = xas.xa_index;
+    if xas.xa_shift != 0 || xas.xa_sibs != 0 {
+        let mask = xas_size(xas).wrapping_sub(1) as c_ulong;
+        max |= mask;
+        if mask == max {
+            max = max.wrapping_add(1);
+        }
+    }
+    max
+}
+
+#[inline]
+unsafe fn xa_node_free(node: *mut bindings::xa_node) {
+    unsafe {
+        rust_helper_ferrix_xarray_node_call_rcu(node);
+    }
+}
+
+#[inline]
+unsafe fn xas_update(xas: *mut bindings::xa_state, node: *mut bindings::xa_node) {
+    unsafe {
+        if let Some(update) = (*xas).xa_update {
+            update(node);
+        }
+    }
+}
+
+unsafe fn xas_squash_marks(xas: *mut bindings::xa_state) {
+    unsafe {
+        let x = &*xas;
+        let node = x.xa_node;
+        let start = x.xa_offset as usize + 1;
+        let limit = start + x.xa_sibs as usize;
+        let mark_max = bindings::XA_MAX_MARKS - 1;
+        for mark in 0..=mark_max {
+            let p = node_marks_ptr(node, mark);
+            let word = *p;
+            let mut any = false;
+            for i in start..limit {
+                if i < 64 && ((word >> i) & 1) != 0 {
+                    any = true;
+                    break;
+                }
+            }
+            if any {
+                *p |= 1usize << (x.xa_offset as usize);
+                let mut mask = 0usize;
+                for i in start..start + x.xa_sibs as usize {
+                    if i < 64 {
+                        mask |= 1usize << i;
+                    }
+                }
+                *p &= !mask;
+            }
+        }
+    }
+}
+
+unsafe fn xas_alloc(xas: *mut bindings::xa_state, shift: u32) -> *mut bindings::xa_node {
+    unsafe {
+        let x = &mut *xas;
+        let parent = x.xa_node;
+        let mut node = x.xa_alloc;
+
+        if xas_invalid(x) {
+            return core::ptr::null_mut();
+        }
+
+        if !node.is_null() {
+            x.xa_alloc = core::ptr::null_mut();
+        } else {
+            let mut gfp = bindings::GFP_NOWAIT;
+            if ((*x.xa).xa_flags & XA_FLAGS_ACCOUNT) != 0 {
+                gfp |= __GFP_ACCOUNT_U32;
+            }
+            node = rust_helper_ferrix_xarray_node_alloc(x.xa_lru, gfp);
+            if node.is_null() {
+                xas_set_err(x, -(bindings::ENOMEM as c_int));
+                return core::ptr::null_mut();
+            }
+        }
+
+        if !parent.is_null() {
+            (*node).offset = x.xa_offset;
+            (*parent).count = (*parent).count.wrapping_add(1);
+            xas_update(xas, parent);
+        }
+        (*node).shift = shift as u8;
+        (*node).count = 0;
+        (*node).nr_values = 0;
+        (*node).parent = x.xa_node;
+        (*node).array = x.xa;
+        node
+    }
+}
+
+unsafe fn xas_shrink(xas: *mut bindings::xa_state) {
+    unsafe {
+        let x = &mut *xas;
+        let xa = x.xa;
+        let mut node = x.xa_node;
+
+        loop {
+            if (*node).count != 1 {
+                break;
+            }
+            let mut entry = (*node).slots[0];
+            if entry.is_null() {
+                break;
+            }
+            if !xa_is_node(entry) && (*node).shift != 0 {
+                break;
+            }
+            if xa_zero_busy(xa) {
+                entry = zero_to_null(entry);
+            }
+            x.xa_node = XAS_BOUNDS;
+
+            (*xa).xa_head = entry;
+            if track_free(xa) && !node_get_mark(node, 0, 0) {
+                xa_mark_clear(xa, 0);
+            }
+
+            (*node).count = 0;
+            (*node).nr_values = 0;
+            if !xa_is_node(entry) {
+                (*node).slots[0] = XA_RETRY_PTR;
+            }
+            xas_update(xas, node);
+            if xa_is_node(entry) {
+                (*xa_to_node(entry)).parent = core::ptr::null_mut();
+            }
+            xa_node_free(node);
+            if !xa_is_node(entry) {
+                break;
+            }
+            node = xa_to_node(entry);
+        }
+    }
+}
+
+unsafe fn xas_delete_node(xas: *mut bindings::xa_state) {
+    unsafe {
+        let x = &mut *xas;
+        let mut node = x.xa_node;
+
+        loop {
+            if (*node).count != 0 {
+                break;
+            }
+            let parent = (*node).parent;
+            x.xa_node = parent;
+            x.xa_offset = (*node).offset;
+            xa_node_free(node);
+            if parent.is_null() {
+                (*x.xa).xa_head = core::ptr::null_mut();
+                x.xa_node = XAS_BOUNDS;
+                return;
+            }
+            (*parent).slots[x.xa_offset as usize] = core::ptr::null_mut();
+            (*parent).count = (*parent).count.wrapping_sub(1);
+            node = parent;
+            xas_update(xas, node);
+        }
+
+        if (*node).parent.is_null() {
+            xas_shrink(xas);
+        }
+    }
+}
+
+unsafe fn xas_free_nodes(xas: *mut bindings::xa_state, top: *mut bindings::xa_node) {
+    unsafe {
+        let mut node = top;
+        let mut offset = 0usize;
+
+        loop {
+            let entry = (*node).slots[offset];
+            if (*node).shift != 0 && xa_is_node(entry) {
+                node = xa_to_node(entry);
+                offset = 0;
+                continue;
+            }
+            if !entry.is_null() {
+                (*node).slots[offset] = XA_RETRY_PTR;
+            }
+            offset += 1;
+            while offset == XA_CHUNK_SIZE as usize {
+                let parent = (*node).parent;
+                offset = (*node).offset as usize + 1;
+                (*node).count = 0;
+                (*node).nr_values = 0;
+                xas_update(xas, node);
+                xa_node_free(node);
+                if node == top {
+                    return;
+                }
+                node = parent;
+            }
+        }
+    }
+}
+
+unsafe fn xas_expand(xas: *mut bindings::xa_state, mut head: *mut c_void) -> c_int {
+    unsafe {
+        let x = &mut *xas;
+        let xa = x.xa;
+        let mut node: *mut bindings::xa_node = core::ptr::null_mut();
+        let mut shift: u32 = 0;
+        let max = xas_max(x);
+
+        if head.is_null() {
+            if max == 0 {
+                return 0;
+            }
+            while (max >> shift) >= XA_CHUNK_SIZE as c_ulong {
+                shift += XA_CHUNK_SHIFT;
+            }
+            return (shift + XA_CHUNK_SHIFT) as c_int;
+        } else if xa_is_node(head) {
+            node = xa_to_node(head);
+            shift = (*node).shift as u32 + XA_CHUNK_SHIFT;
+        }
+        x.xa_node = core::ptr::null_mut();
+
+        while max > max_index(head) {
+            let mut mark = 0u32;
+
+            node = xas_alloc(xas, shift);
+            if node.is_null() {
+                return -(bindings::ENOMEM as c_int);
+            }
+
+            (*node).count = 1;
+            if xa_is_value(head) {
+                (*node).nr_values = 1;
+            }
+            (*node).slots[0] = head;
+
+            loop {
+                if track_free(xa) && mark == 0 {
+                    node_mark_all(node, 0);
+                    if !xa_marked(xa, 0) {
+                        node_clear_mark(node, 0, 0);
+                        xa_mark_set(xa, 0);
+                    }
+                } else if xa_marked(xa, mark) {
+                    node_set_mark(node, 0, mark);
+                }
+                if mark == bindings::XA_MAX_MARKS - 1 {
+                    break;
+                }
+                mark += 1;
+            }
+
+            if xa_is_node(head) {
+                (*xa_to_node(head)).offset = 0;
+                (*xa_to_node(head)).parent = node;
+            }
+            head = xa_mk_node(node);
+            (*xa).xa_head = head;
+            xas_update(xas, node);
+
+            shift += XA_CHUNK_SHIFT;
+        }
+
+        x.xa_node = node;
+        shift as c_int
+    }
+}
+
+unsafe fn xas_create(xas: *mut bindings::xa_state, allow_root: bool) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+        let xa = x.xa;
+        let mut entry;
+        let mut slot: *mut *mut c_void;
+        let mut node = x.xa_node;
+        let mut shift: i32;
+        let order = x.xa_shift as u32;
+
+        if xas_top(node) {
+            entry = (*xa).xa_head;
+            x.xa_node = core::ptr::null_mut();
+            if entry.is_null() && xa_zero_busy(xa) {
+                entry = XA_ZERO_ENTRY as *mut c_void;
+            }
+            shift = xas_expand(xas, entry);
+            if shift < 0 {
+                return core::ptr::null_mut();
+            }
+            if shift == 0 && !allow_root {
+                shift = XA_CHUNK_SHIFT as i32;
+            }
+            entry = (*xa).xa_head;
+            slot = core::ptr::addr_of_mut!((*xa).xa_head);
+        } else if xas_error(x) != 0 {
+            return core::ptr::null_mut();
+        } else if !node.is_null() {
+            let offset = x.xa_offset as usize;
+            shift = (*node).shift as i32;
+            entry = (*node).slots[offset];
+            slot = (*node).slots.as_mut_ptr().add(offset);
+        } else {
+            shift = 0;
+            entry = (*xa).xa_head;
+            slot = core::ptr::addr_of_mut!((*xa).xa_head);
+        }
+
+        while shift as u32 > order {
+            shift -= XA_CHUNK_SHIFT as i32;
+            if entry.is_null() {
+                node = xas_alloc(xas, shift as u32);
+                if node.is_null() {
+                    break;
+                }
+                if track_free(xa) {
+                    node_mark_all(node, 0);
+                }
+                *slot = xa_mk_node(node);
+            } else if xa_is_node(entry) {
+                node = xa_to_node(entry);
+            } else {
+                break;
+            }
+            entry = xas_descend(x, node);
+            slot = (*node).slots.as_mut_ptr().add(x.xa_offset as usize);
+        }
+
+        entry
+    }
+}
+
+/// Create all slots needed for the range described by an xa_state.
+#[no_mangle]
+pub extern "C" fn xas_create_range(xas: *mut bindings::xa_state) {
+    unsafe {
+        let x = &mut *xas;
+        let index = x.xa_index;
+        let shift = x.xa_shift;
+        let sibs = x.xa_sibs;
+
+        x.xa_index |= ((sibs as c_ulong + 1).wrapping_shl(shift as u32)).wrapping_sub(1);
+        if xas_is_node(x) && (*x.xa_node).shift == x.xa_shift {
+            x.xa_offset |= sibs;
+        }
+        x.xa_shift = 0;
+        x.xa_sibs = 0;
+
+        loop {
+            xas_create(xas, true);
+            if xas_error(x) != 0 {
+                x.xa_shift = shift;
+                x.xa_sibs = sibs;
+                x.xa_index = index;
+                return;
+            }
+            if x.xa_index <= (index | XA_CHUNK_MASK as c_ulong) {
+                break;
+            }
+            x.xa_index -= XA_CHUNK_SIZE as c_ulong;
+
+            loop {
+                let node = x.xa_node;
+                if (*node).shift >= shift {
+                    break;
+                }
+                x.xa_node = (*node).parent;
+                x.xa_offset = (*node).offset.wrapping_sub(1);
+                if (*node).offset != 0 {
+                    break;
+                }
+            }
+        }
+
+        x.xa_index = index;
+        if !x.xa_node.is_null() {
+            xas_set_offset(x);
+        }
+    }
+}
+
+unsafe fn update_node(
+    xas: *mut bindings::xa_state,
+    node: *mut bindings::xa_node,
+    count: i32,
+    values: i32,
+) {
+    unsafe {
+        if node.is_null() || (count == 0 && values == 0) {
+            return;
+        }
+        (*node).count = ((*node).count as i32 + count) as u8;
+        (*node).nr_values = ((*node).nr_values as i32 + values) as u8;
+        xas_update(xas, node);
+        if count < 0 {
+            xas_delete_node(xas);
+        }
+    }
+}
+
+/// Store an entry in the XArray using an xa_state cursor.
+#[no_mangle]
+pub extern "C" fn xas_store(xas: *mut bindings::xa_state, mut entry: *mut c_void) -> *mut c_void {
+    unsafe {
+        let x = &mut *xas;
+        let xa = x.xa;
+        let mut slot: *mut *mut c_void = core::ptr::addr_of_mut!((*xa).xa_head);
+        let mut count: i32 = 0;
+        let mut values: i32 = 0;
+        let mut first;
+        let mut next;
+        let value = xa_is_value(entry);
+
+        if !entry.is_null() {
+            let allow_root = !xa_is_node(entry) && !is_zero(entry);
+            next = xas_create(xas, allow_root);
+            first = next;
+        } else {
+            next = xas_load(xas);
+            first = next;
+        }
+
+        if xas_invalid(x) {
+            return first;
+        }
+        let node = x.xa_node;
+        if !node.is_null() && x.xa_shift < (*node).shift {
+            x.xa_sibs = 0;
+        }
+        if first == entry && x.xa_sibs == 0 {
+            return first;
+        }
+
+        next = first;
+        let mut offset = x.xa_offset as u32;
+        let max = offset + x.xa_sibs as u32;
+        if !node.is_null() {
+            slot = (*node).slots.as_mut_ptr().add(offset as usize);
+            if x.xa_sibs != 0 {
+                xas_squash_marks(xas);
+            }
+        }
+        if entry.is_null() {
+            xas_init_marks(xas as *const bindings::xa_state);
+        }
+
+        loop {
+            *slot = entry;
+            if xa_is_node(next) && (node.is_null() || (*node).shift != 0) {
+                xas_free_nodes(xas, xa_to_node(next));
+            }
+            if node.is_null() {
+                break;
+            }
+            count += (next.is_null() as i32) - (entry.is_null() as i32);
+            values += (!xa_is_value(first)) as i32 - (!value) as i32;
+            if !entry.is_null() {
+                if offset == max {
+                    break;
+                }
+                if !is_sibling(entry) {
+                    entry = xa_to_sibling_ptr(x.xa_offset as usize);
+                }
+            } else {
+                if offset == XA_CHUNK_MASK {
+                    break;
+                }
+            }
+            offset += 1;
+            next = (*node).slots[offset as usize];
+            if !is_sibling(next) {
+                if entry.is_null() && offset > max {
+                    break;
+                }
+                first = next;
+            }
+            slot = slot.add(1);
+        }
+
+        update_node(xas, node, count, values);
+        first
+    }
+}
+
+/// Free any preallocated nodes held by an xa_state.
+#[no_mangle]
+pub extern "C" fn xas_destroy(xas: *mut bindings::xa_state) {
+    unsafe {
+        let x = &mut *xas;
+        let mut node = x.xa_alloc;
+        while !node.is_null() {
+            let next = (*node).parent;
+            rust_helper_ferrix_xarray_node_rcu_free(node);
+            x.xa_alloc = next;
+            node = next;
+        }
+    }
+}
+
+/// Allocate memory for a future store operation after dropping the lock.
+#[no_mangle]
+pub extern "C" fn xas_nomem(xas: *mut bindings::xa_state, mut gfp: bindings::gfp_t) -> bool {
+    unsafe {
+        let x = &mut *xas;
+        if xas_error(x) != -(bindings::ENOMEM as c_int) {
+            xas_destroy(xas);
+            return false;
+        }
+        if ((*x.xa).xa_flags & XA_FLAGS_ACCOUNT) != 0 {
+            gfp |= __GFP_ACCOUNT_U32;
+        }
+        x.xa_alloc = rust_helper_ferrix_xarray_node_alloc(x.xa_lru, gfp);
+        if x.xa_alloc.is_null() {
+            return false;
+        }
+        (*x.xa_alloc).parent = core::ptr::null_mut();
+        x.xa_node = XAS_RESTART;
+        true
+    }
+}
+
 #[kunit_tests(ferrix_xarray)]
 mod tests {
     #![allow(unused_unsafe)]
@@ -1637,6 +2202,53 @@ mod tests {
 
             xas_pause(&mut xas);
             assert_eq!(xas.xa_node, XAS_RESTART);
+            bindings::xa_destroy(&mut xa);
+        }
+    }
+
+    #[test]
+    fn xarray_create_range_and_nomem() {
+        unsafe {
+            let mut xa: bindings::xarray = core::mem::zeroed();
+            init_xa(&mut xa);
+
+            let p0 = 0xf000usize as *mut c_void;
+            let mut xas = xas_init(&mut xa, 0);
+            xas.xa_shift = 6;
+            xas.xa_sibs = 1;
+            xas_create_range(&mut xas);
+            assert_eq!(xas_error(&xas), 0);
+            assert_eq!(xas.xa_index, 0);
+            assert_eq!(xas.xa_shift, 0);
+            assert_eq!(xas.xa_sibs, 0);
+            assert!(!xas.xa_node.is_null());
+            assert_eq!((*xas.xa_node).shift, 0);
+            assert_eq!(xas.xa_offset, 0);
+            assert!(xas_store(&mut xas, p0).is_null());
+            assert_eq!(xa_load(&mut xa, 0), p0);
+            assert!(xa_load(&mut xa, 127).is_null());
+
+            let mut bad = xas_init(&mut xa, 0);
+            bad.xa_sibs = 3;
+            xas_set_err(&mut bad, -(bindings::EBUSY as c_int));
+            xas_create_range(&mut bad);
+            assert_eq!(xas_error(&bad), -(bindings::EBUSY as c_int));
+            assert_eq!(bad.xa_sibs, 3);
+            assert_eq!(bad.xa_shift, 0);
+
+            let mut nomem = xas_init(&mut xa, 0);
+            xas_set_err(&mut nomem, -(bindings::ENOMEM as c_int));
+            assert!(xas_nomem(&mut nomem, bindings::GFP_KERNEL));
+            assert_eq!(nomem.xa_node, XAS_RESTART);
+            assert!(!nomem.xa_alloc.is_null());
+            xas_destroy(&mut nomem);
+            assert!(nomem.xa_alloc.is_null());
+
+            xas_set_err(&mut nomem, -(bindings::ENOMEM as c_int));
+            assert!(xas_nomem(&mut nomem, bindings::GFP_KERNEL));
+            assert!(!xas_nomem(&mut nomem, bindings::GFP_KERNEL));
+            assert!(nomem.xa_alloc.is_null());
+
             bindings::xa_destroy(&mut xa);
         }
     }

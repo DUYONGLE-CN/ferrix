@@ -10,6 +10,7 @@
 #include <linux/xarray.h>
 
 extern struct kmem_cache *radix_tree_node_cachep;
+extern void radix_tree_node_rcu_free(struct rcu_head *head);
 
 void rust_helper_ferrix_xarray_lock(struct xarray *xa);
 void rust_helper_ferrix_xarray_unlock(struct xarray *xa);
@@ -19,6 +20,8 @@ void rust_helper_ferrix_xarray_rcu_read_lock(void);
 void rust_helper_ferrix_xarray_rcu_read_unlock(void);
 void rust_helper_ferrix_xarray_init_flags(struct xarray *xa, gfp_t flags);
 void *rust_helper_ferrix_xarray_node_alloc(struct list_lru *lru, gfp_t gfp);
+void rust_helper_ferrix_xarray_node_rcu_free(struct xa_node *node);
+void rust_helper_ferrix_xarray_node_call_rcu(struct xa_node *node);
 
 void rust_helper_ferrix_xarray_lock(struct xarray *xa)
 {
@@ -53,6 +56,17 @@ void rust_helper_ferrix_xarray_unlock_type(struct xarray *xa, unsigned int lock_
 void *rust_helper_ferrix_xarray_node_alloc(struct list_lru *lru, gfp_t gfp)
 {
 	return kmem_cache_alloc_lru(radix_tree_node_cachep, lru, gfp);
+}
+
+void rust_helper_ferrix_xarray_node_rcu_free(struct xa_node *node)
+{
+	radix_tree_node_rcu_free(&node->rcu_head);
+}
+
+void rust_helper_ferrix_xarray_node_call_rcu(struct xa_node *node)
+{
+	node->array = (struct xarray *)1UL;
+	call_rcu(&node->rcu_head, radix_tree_node_rcu_free);
 }
 
 void rust_helper_ferrix_xarray_rcu_read_lock(void)
@@ -101,3 +115,7 @@ EXPORT_SYMBOL(xa_get_mark);
 EXPORT_SYMBOL_GPL(xas_find);
 EXPORT_SYMBOL_GPL(xas_find_marked);
 EXPORT_SYMBOL_GPL(xas_find_conflict);
+EXPORT_SYMBOL_GPL(xas_destroy);
+EXPORT_SYMBOL_GPL(xas_nomem);
+EXPORT_SYMBOL_GPL(xas_create_range);
+EXPORT_SYMBOL_GPL(xas_store);
